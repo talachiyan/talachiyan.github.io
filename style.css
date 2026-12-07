@@ -976,3 +976,36 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 /* دکمهٔ دانلود */
 .dl-wrap { text-align: center; margin: 12px 0 4px; }
 .post-body a.dl-btn { display: inline-block; padding: 10px 18px; border-radius: 14px; background: linear-gradient(135deg,#00a094,#00776d); color: #fff; text-decoration: none; font-weight: 800; font-size: 14.5px; box-shadow: 0 6px 14px rgba(0,70,64,.25); }
+
+/* ===== نسخهٔ ۵۷: سازگاری با آیپد و iOS قدیمی + تبلت ===== */
+/* ویژگی‌های جدید (inset، margin-inline، gap در flex، aspect-ratio) در مرورگرهای قدیمی نیستند؛ معادل ساده‌شان: */
+body::before, body::after { top: -20%; left: -20%; right: -20%; bottom: -20%; }
+.nav a:first-child { margin-right: auto; }
+.nav a:last-child { margin-left: auto; }
+.topbar .nav a { padding-left: 8px; padding-right: 8px; }
+.tk, .tk-dt, .tk-quote, .tk-svc { padding-left: 14px; padding-right: 14px; }
+.post-body ul, .post-body ol { padding-right: 22px; }
+.bub.bot { border-top-right-radius: 4px; }
+.bub.me { border-top-left-radius: 4px; }
+.contacts.tiles .contact { min-height: 92px; }
+
+/* پنل‌های «خدمات، همکاری، درباره من، تماس»: تمام‌عرض (روی تبلت هم) */
+.panel.narrow { max-width: none; width: 100%; margin-left: 0; margin-right: 0; box-sizing: border-box; }
+.stack > * { max-width: 100%; box-sizing: border-box; }
+
+/* گالری: نوار چپ‌به‌راست؛ ترتیب تصویرها با جاوااسکریپت برعکس می‌شود */
+.gal-track { direction: ltr; position: relative; gap: 0; -webkit-scroll-snap-type: x mandatory; }
+.slide { margin: 0 5px; }
+.slide img { display: block; width: 100%; height: 100%; }
+@media (min-width: 720px) { .slide { margin: 0 8px; } }
+
+/* جایگزین gap برای مرورگرهایی که gap در flex ندارند */
+.no-flex-gap .wrap > * + * { margin-top: 16px; }
+.no-flex-gap .stack > * + * { margin-top: 28px; }
+.no-flex-gap .svc-list > * + *, .no-flex-gap .fact-list > * + *, .no-flex-gap .coop-list > * + *, .no-flex-gap .post-list > * + * { margin-top: 10px; }
+.no-flex-gap .card > * + *, .no-flex-gap .panel > * + * { margin-top: 14px; }
+.no-flex-gap .consult > * + * { margin-top: 12px; }
+.no-flex-gap .cform > * + * { margin-top: 14px; }
+.no-flex-gap .svc summary > * + * { margin-right: 12px; }
+.no-flex-gap .fact > * + * { margin-right: 12px; }
+.no-flex-gap .brand > * + * { margin-right: 8px; }

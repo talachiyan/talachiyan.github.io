@@ -1,4 +1,16 @@
 (function () {
+  // تشخیص پشتیبانی gap در flex (آیپدهای قدیمی ندارند): کلاس no-flex-gap برای جایگزین با margin
+  try {
+    var f = document.createElement('div');
+    f.style.display = 'flex'; f.style.flexDirection = 'column'; f.style.gap = '1px';
+    f.appendChild(document.createElement('div')); f.appendChild(document.createElement('div'));
+    document.documentElement.appendChild(f);
+    var ok = f.scrollHeight === 1;
+    document.documentElement.removeChild(f);
+    if (!ok) document.documentElement.className += ' no-flex-gap';
+  } catch (e) {}
+})();
+(function () {
   'use strict';
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -223,11 +235,16 @@
     }
   }
 
-  /* ---------- گالری: حرکت از راست به چپ، تصویر وسط واضح و بقیه مات ---------- */
+  /* ---------- گالری: حرکت از راست به چپ، تصویر وسط واضح و بقیه مات ----------
+     برای مرورگرهای قدیمی (آیپد و iOS قدیمی) ساده و بدون ویژگی‌های جدید نوشته شده:
+     نوار در جهت چپ‌به‌راست است و ترتیب تصویرها با جاوااسکریپت برعکس می‌شود،
+     پس تصویر اول سمت راست می‌ایستد و حرکت به سمت چپ است. جابه‌جایی با scrollLeft
+     و انیمیشن دستی انجام می‌شود، نه با scrollBy({behavior}). */
   var gal = document.getElementById('galTrack');
   if (!gal) return;
 
   var slides = Array.prototype.slice.call(gal.querySelectorAll('.slide'));
+  for (var r = slides.length - 1; r >= 0; r--) gal.appendChild(slides[r]);
   var dots = Array.prototype.slice.call(document.querySelectorAll('#galDots .gal-dot'));
   var next = document.getElementById('galNext');
   var prev = document.getElementById('galPrev');
@@ -235,26 +252,26 @@
   var timer = null;
   var resumeTimer = null;
   var ticking = false;
+  var anim = null;
 
-  function centerOf(el) {
-    var r = el.getBoundingClientRect();
-    return r.left + r.width / 2;
-  }
+  function centerOf(el) { return el.offsetLeft + el.offsetWidth / 2; }
+  function targetFor(i) { return Math.round(centerOf(slides[i]) - gal.clientWidth / 2); }
 
   function setActive(i) {
     active = i;
     for (var k = 0; k < slides.length; k++) {
-      slides[k].classList.toggle('is-active', k === i);
+      var on = k === i;
+      if (on) slides[k].classList.add('is-active'); else slides[k].classList.remove('is-active');
       if (dots[k]) {
-        dots[k].classList.toggle('on', k === i);
-        dots[k].setAttribute('aria-current', k === i ? 'true' : 'false');
+        if (on) dots[k].classList.add('on'); else dots[k].classList.remove('on');
+        dots[k].setAttribute('aria-current', on ? 'true' : 'false');
       }
     }
   }
 
   function nearest() {
-    var c = centerOf(gal);
-    var best = 0, bestD = Infinity;
+    var c = gal.scrollLeft + gal.clientWidth / 2;
+    var best = 0, bestD = 1e9;
     for (var k = 0; k < slides.length; k++) {
       var d = Math.abs(centerOf(slides[k]) - c);
       if (d < bestD) { bestD = d; best = k; }
@@ -262,22 +279,44 @@
     return best;
   }
 
+  function snapOff(off) {
+    var v = off ? 'none' : '';
+    gal.style.webkitScrollSnapType = v;
+    gal.style.scrollSnapType = v;
+  }
+
   function goTo(i, smooth) {
     i = Math.max(0, Math.min(slides.length - 1, i));
-    var delta = centerOf(slides[i]) - centerOf(gal);
-    gal.scrollBy({ left: delta, behavior: smooth === false || reduce ? 'auto' : 'smooth' });
+    var to = targetFor(i), from = gal.scrollLeft;
     setActive(i);
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    if (smooth === false || reduce || !window.requestAnimationFrame || Math.abs(to - from) < 2) {
+      gal.scrollLeft = to;
+      return;
+    }
+    snapOff(true);
+    var t0 = null, dur = 520;
+    function frame(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min(1, (t - t0) / dur);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      gal.scrollLeft = from + (to - from) * e;
+      if (p < 1) anim = requestAnimationFrame(frame);
+      else { anim = null; gal.scrollLeft = to; snapOff(false); }
+    }
+    anim = requestAnimationFrame(frame);
   }
 
   gal.addEventListener('scroll', function () {
-    if (ticking) return;
+    if (anim || ticking) return;
     ticking = true;
-    requestAnimationFrame(function () {
+    var run = window.requestAnimationFrame || function (f) { return setTimeout(f, 50); };
+    run(function () {
       ticking = false;
       var n = nearest();
       if (n !== active) setActive(n);
     });
-  }, { passive: true });
+  }, false);
 
   function step(dir) {
     var n = active + dir;
@@ -303,22 +342,39 @@
   if (next) next.addEventListener('click', function () { pause(); step(1); });
   if (prev) prev.addEventListener('click', function () { pause(); step(-1); });
   dots.forEach(function (d, i) { d.addEventListener('click', function () { pause(); goTo(i); }); });
-  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (ev) {
-    gal.addEventListener(ev, pause, { passive: true });
+  ['touchstart', 'mousedown', 'wheel', 'keydown'].forEach(function (ev) {
+    gal.addEventListener(ev, function () { if (anim) { cancelAnimationFrame(anim); anim = null; snapOff(false); } pause(); }, false);
   });
   gal.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') { step(1); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { step(-1); e.preventDefault(); }
+    var k = e.key || e.keyCode;
+    if (k === 'ArrowLeft' || k === 37) { step(1); e.preventDefault(); }
+    if (k === 'ArrowRight' || k === 39) { step(-1); e.preventDefault(); }
   });
-  document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
 
   slides.forEach(function (s, i) {
     s.addEventListener('click', function () { if (i !== active) { pause(); goTo(i); } });
   });
 
-  gal.scrollLeft = 0;
+  // عرض هر اسلاید را از نسبت تصویر حساب می‌کنیم تا در مرورگرهای قدیمی صفر نشود
+  function sizeSlides() {
+    for (var k = 0; k < slides.length; k++) {
+      var im = slides[k].querySelector('img');
+      var iw = im ? parseInt(im.getAttribute('width'), 10) : 0;
+      var ih = im ? parseInt(im.getAttribute('height'), 10) : 0;
+      var sh = slides[k].offsetHeight;
+      if (iw && ih && sh) slides[k].style.width = Math.round(sh * iw / ih) + 'px';
+    }
+  }
+  sizeSlides();
   setActive(0);
-  window.addEventListener('load', function () { goTo(0, false); });
-  window.addEventListener('resize', function () { goTo(active, false); });
+  goTo(0, false);
+  window.addEventListener('load', function () { sizeSlides(); goTo(0, false); });
+  window.addEventListener('resize', function () { sizeSlides(); goTo(active, false); });
+  // اگر تصویرها دیرتر بارگذاری شدند، جایگاه دوباره تنظیم شود
+  slides.forEach(function (s) {
+    var im = s.querySelector('img');
+    if (im && !im.complete) im.addEventListener('load', function () { sizeSlides(); goTo(active, false); });
+  });
   start();
 })();
