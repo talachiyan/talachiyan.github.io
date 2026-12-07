@@ -236,26 +236,40 @@
   }
 
   /* ---------- گالری: حرکت از راست به چپ، تصویر وسط واضح و بقیه مات ----------
-     برای مرورگرهای قدیمی (آیپد و iOS قدیمی) ساده و بدون ویژگی‌های جدید نوشته شده:
-     نوار در جهت چپ‌به‌راست است و ترتیب تصویرها با جاوااسکریپت برعکس می‌شود،
-     پس تصویر اول سمت راست می‌ایستد و حرکت به سمت چپ است. جابه‌جایی با scrollLeft
-     و انیمیشن دستی انجام می‌شود، نه با scrollBy({behavior}). */
+     بدون اسکرول بومی (که در آیپد و iOS قدیمی ناپایدار است): تصویرها داخل یک ردیف‌اند و
+     ردیف با transform جابه‌جا می‌شود. کشیدن با انگشت و ماوس هم با رویدادهای ساده کار می‌کند.
+     ترتیب تصویرها برعکس می‌شود تا تصویر اول سمت راست باشد و حرکت به سمت چپ. */
   var gal = document.getElementById('galTrack');
   if (!gal) return;
 
   var slides = Array.prototype.slice.call(gal.querySelectorAll('.slide'));
-  for (var r = slides.length - 1; r >= 0; r--) gal.appendChild(slides[r]);
+  var inner = document.createElement('div');
+  inner.className = 'gal-inner';
+  for (var r = slides.length - 1; r >= 0; r--) inner.appendChild(slides[r]);
+  gal.appendChild(inner);
   var dots = Array.prototype.slice.call(document.querySelectorAll('#galDots .gal-dot'));
   var next = document.getElementById('galNext');
   var prev = document.getElementById('galPrev');
   var active = 0;
   var timer = null;
   var resumeTimer = null;
-  var ticking = false;
-  var anim = null;
+  var cur = 0;              // جابه‌جایی فعلی ردیف (px)
+  var dragging = false;
 
-  function centerOf(el) { return el.offsetLeft + el.offsetWidth / 2; }
-  function targetFor(i) { return Math.round(centerOf(slides[i]) - gal.clientWidth / 2); }
+  function setX(x, animate) {
+    cur = x;
+    var d = animate && !reduce ? '.5s' : '0s';
+    inner.style.webkitTransitionDuration = d;
+    inner.style.transitionDuration = d;
+    var t = 'translate3d(' + x + 'px,0,0)';
+    inner.style.webkitTransform = t;
+    inner.style.transform = t;
+  }
+
+  function xFor(i) {
+    var el = slides[i];
+    return Math.round(gal.clientWidth / 2 - (el.offsetLeft + el.offsetWidth / 2));
+  }
 
   function setActive(i) {
     active = i;
@@ -269,59 +283,41 @@
     }
   }
 
-  function nearest() {
-    var c = gal.scrollLeft + gal.clientWidth / 2;
+  function nearestTo(x) {
     var best = 0, bestD = 1e9;
     for (var k = 0; k < slides.length; k++) {
-      var d = Math.abs(centerOf(slides[k]) - c);
+      var d = Math.abs(xFor(k) - x);
       if (d < bestD) { bestD = d; best = k; }
     }
     return best;
   }
 
-  function snapOff(off) {
-    var v = off ? 'none' : '';
-    gal.style.webkitScrollSnapType = v;
-    gal.style.scrollSnapType = v;
-  }
-
-  function goTo(i, smooth) {
+  function goTo(i, animate) {
     i = Math.max(0, Math.min(slides.length - 1, i));
-    var to = targetFor(i), from = gal.scrollLeft;
     setActive(i);
-    if (anim) { cancelAnimationFrame(anim); anim = null; }
-    if (smooth === false || reduce || !window.requestAnimationFrame || Math.abs(to - from) < 2) {
-      gal.scrollLeft = to;
-      return;
-    }
-    snapOff(true);
-    var t0 = null, dur = 520;
-    function frame(t) {
-      if (t0 === null) t0 = t;
-      var p = Math.min(1, (t - t0) / dur);
-      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      gal.scrollLeft = from + (to - from) * e;
-      if (p < 1) anim = requestAnimationFrame(frame);
-      else { anim = null; gal.scrollLeft = to; snapOff(false); }
-    }
-    anim = requestAnimationFrame(frame);
+    setX(xFor(i), animate !== false);
   }
 
-  gal.addEventListener('scroll', function () {
-    if (anim || ticking) return;
-    ticking = true;
-    var run = window.requestAnimationFrame || function (f) { return setTimeout(f, 50); };
-    run(function () {
-      ticking = false;
-      var n = nearest();
-      if (n !== active) setActive(n);
-    });
-  }, false);
+  // عرض هر اسلاید و کل ردیف را از نسبت تصویر حساب می‌کنیم (مرورگر قدیمی عرض صفر نمی‌دهد)
+  function sizeSlides() {
+    var total = 0;
+    for (var k = 0; k < slides.length; k++) {
+      var im = slides[k].querySelector('img');
+      var iw = im ? parseInt(im.getAttribute('width'), 10) : 0;
+      var ih = im ? parseInt(im.getAttribute('height'), 10) : 0;
+      var sh = slides[k].offsetHeight;
+      if (iw && ih && sh) slides[k].style.width = Math.round(sh * iw / ih) + 'px';
+      var cs = window.getComputedStyle ? getComputedStyle(slides[k]) : null;
+      var mr = cs ? (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0) : 10;
+      total += slides[k].offsetWidth + mr;
+    }
+    inner.style.width = total + 'px';
+  }
 
   function step(dir) {
     var n = active + dir;
-    if (n >= slides.length) n = 0;
-    if (n < 0) n = slides.length - 1;
+    if (n >= slides.length) { goTo(0, false); return; }
+    if (n < 0) { goTo(slides.length - 1, false); return; }
     goTo(n);
   }
 
@@ -342,39 +338,65 @@
   if (next) next.addEventListener('click', function () { pause(); step(1); });
   if (prev) prev.addEventListener('click', function () { pause(); step(-1); });
   dots.forEach(function (d, i) { d.addEventListener('click', function () { pause(); goTo(i); }); });
-  ['touchstart', 'mousedown', 'wheel', 'keydown'].forEach(function (ev) {
-    gal.addEventListener(ev, function () { if (anim) { cancelAnimationFrame(anim); anim = null; snapOff(false); } pause(); }, false);
-  });
+
+  // کشیدن با انگشت یا ماوس
+  var sx = 0, sy = 0, sx0 = 0, moved = false, decided = false, horiz = false;
+  function pt(e) { return e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e); }
+  function down(e) {
+    var p = pt(e);
+    sx = p.clientX; sy = p.clientY; sx0 = cur; moved = false; decided = false; horiz = false; dragging = true;
+    pause();
+    inner.style.webkitTransitionDuration = '0s'; inner.style.transitionDuration = '0s';
+  }
+  function move(e) {
+    if (!dragging) return;
+    var p = pt(e), dx = p.clientX - sx, dy = p.clientY - sy;
+    if (!decided && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) { decided = true; horiz = Math.abs(dx) > Math.abs(dy); }
+    if (decided && horiz) {
+      moved = true;
+      if (e.cancelable) e.preventDefault();
+      setX(sx0 + dx, false);
+      var n = nearestTo(cur);
+      if (n !== active) setActive(n);
+    }
+  }
+  function up(e) {
+    if (!dragging) return;
+    dragging = false;
+    if (!moved) return;
+    var p = pt(e), dx = p.clientX - sx;
+    var n = nearestTo(cur);
+    if (n === active && Math.abs(dx) > 40) n = active + (dx > 0 ? 1 : -1);
+    goTo(n);
+  }
+  gal.addEventListener('touchstart', down, false);
+  gal.addEventListener('touchmove', move, false);
+  gal.addEventListener('touchend', up, false);
+  gal.addEventListener('touchcancel', up, false);
+  gal.addEventListener('mousedown', function (e) { down(e); });
+  document.addEventListener('mousemove', move, false);
+  document.addEventListener('mouseup', up, false);
   gal.addEventListener('keydown', function (e) {
     var k = e.key || e.keyCode;
-    if (k === 'ArrowLeft' || k === 37) { step(1); e.preventDefault(); }
-    if (k === 'ArrowRight' || k === 39) { step(-1); e.preventDefault(); }
+    if (k === 'ArrowLeft' || k === 37) { pause(); step(1); e.preventDefault(); }
+    if (k === 'ArrowRight' || k === 39) { pause(); step(-1); e.preventDefault(); }
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
 
   slides.forEach(function (s, i) {
-    s.addEventListener('click', function () { if (i !== active) { pause(); goTo(i); } });
+    s.addEventListener('click', function () { if (!moved && i !== active) { pause(); goTo(i); } });
   });
 
-  // عرض هر اسلاید را از نسبت تصویر حساب می‌کنیم تا در مرورگرهای قدیمی صفر نشود
-  function sizeSlides() {
-    for (var k = 0; k < slides.length; k++) {
-      var im = slides[k].querySelector('img');
-      var iw = im ? parseInt(im.getAttribute('width'), 10) : 0;
-      var ih = im ? parseInt(im.getAttribute('height'), 10) : 0;
-      var sh = slides[k].offsetHeight;
-      if (iw && ih && sh) slides[k].style.width = Math.round(sh * iw / ih) + 'px';
-    }
-  }
+  function relayout() { sizeSlides(); goTo(active, false); }
   sizeSlides();
   setActive(0);
   goTo(0, false);
-  window.addEventListener('load', function () { sizeSlides(); goTo(0, false); });
-  window.addEventListener('resize', function () { sizeSlides(); goTo(active, false); });
-  // اگر تصویرها دیرتر بارگذاری شدند، جایگاه دوباره تنظیم شود
+  window.addEventListener('load', relayout);
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', function () { setTimeout(relayout, 250); });
   slides.forEach(function (s) {
     var im = s.querySelector('img');
-    if (im && !im.complete) im.addEventListener('load', function () { sizeSlides(); goTo(active, false); });
+    if (im && !im.complete) im.addEventListener('load', relayout);
   });
   start();
 })();

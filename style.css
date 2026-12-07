@@ -1021,3 +1021,9 @@ body::before, body::after { top: -20%; left: -20%; right: -20%; bottom: -20%; }
 .do-text strong { display: block; font-size: 16px; color: #0c3f3a; line-height: 1.7; }
 .do-text span { display: block; font-size: 14px; line-height: 1.9; color: #4b5961; }
 .do-text a { color: #00877c; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; direction: ltr; unicode-bidi: isolate; }
+
+/* ===== نسخهٔ ۵۹: گالری با transform (بدون اسکرول بومی) ===== */
+.gal-track { overflow: hidden !important; padding-left: 0 !important; padding-right: 0 !important; -webkit-overflow-scrolling: auto; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.gal-inner { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; position: relative; -webkit-transition-property: -webkit-transform; transition-property: transform; -webkit-transition-timing-function: ease; transition-timing-function: ease; }
+.slide { -webkit-flex: none; flex: none; scroll-snap-align: none; }
+.slide img { -webkit-user-drag: none; -webkit-transition: -webkit-transform .35s, opacity .35s; }
