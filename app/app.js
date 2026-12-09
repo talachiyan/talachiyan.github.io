@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.3.2";
+var APP_VERSION = "1.4.0";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -173,7 +173,76 @@ function apiErr(code, msg) {
   e.code = code;
   return e;
 }
+var BUSY = { n: 0, shown: false, label: "", timer: 0, hide: 0 };
+(function() {
+  var MAP = { ivSave: "در حال ثبت و ساخت فاکتور…", invDel: "در حال حذف سند…", impGo: "در حال ورود اطلاعات…", userSave: "در حال ذخیره\u200Cی کاربر…", roleSave: "در حال ذخیره\u200Cی نقش…", pwSave: "در حال تغییر رمز…", ordSave: "در حال ثبت سفارش…", addPay: "در حال ثبت پرداخت…", loginBtn: "در حال ورود…", userDel: "در حال حذف کاربر…", roleDel: "در حال حذف نقش…" };
+  function labelFor(el) {
+    var k = el.getAttribute("data-act") || el.getAttribute("data-x") || el.id || "";
+    if (MAP[k]) return MAP[k];
+    if (/del|remove/i.test(k)) return "در حال حذف…";
+    if (/pay/i.test(k)) return "در حال ثبت پرداخت…";
+    if (/save|add|new|create/i.test(k)) return "در حال ذخیره…";
+    return "در حال پردازش…";
+  }
+  window.addEventListener("click", function(e) {
+    var b = e.target && e.target.closest ? e.target.closest("button,[data-act],[data-x]") : null;
+    if (BUSY.n > 0 || BUSY.shown) {
+      if (b) { e.stopPropagation(); e.preventDefault(); }
+      return;
+    }
+    if (b) BUSY.label = labelFor(b);
+  }, true);
+})();
+function busyEl() {
+  var e = document.getElementById("busy");
+  if (e) return e;
+  e = document.createElement("div");
+  e.id = "busy";
+  e.setAttribute("role", "alert");
+  e.setAttribute("aria-live", "assertive");
+  e.hidden = true;
+  e.innerHTML = '<div class="busybox"><span class="spin" aria-hidden="true"></span><span id="busytxt"></span></div>';
+  document.body.appendChild(e);
+  return e;
+}
+function busyOn() {
+  BUSY.n++;
+  clearTimeout(BUSY.hide);
+  if (BUSY.shown || BUSY.timer) return;
+  BUSY.timer = setTimeout(function() {
+    BUSY.timer = 0;
+    if (BUSY.n <= 0) return;
+    var e = busyEl();
+    document.getElementById("busytxt").textContent = BUSY.label || "در حال پردازش…";
+    e.hidden = false;
+    BUSY.shown = true;
+  }, 120);
+}
+function busyOff() {
+  BUSY.n = Math.max(0, BUSY.n - 1);
+  if (BUSY.n > 0) return;
+  clearTimeout(BUSY.timer);
+  BUSY.timer = 0;
+  clearTimeout(BUSY.hide);
+  BUSY.hide = setTimeout(function() {
+    if (BUSY.n > 0) return;
+    var e = document.getElementById("busy");
+    if (e) e.hidden = true;
+    BUSY.shown = false;
+    BUSY.label = "";
+  }, 250);
+}
 function api(action, data) {
+  var track = action !== "sync" && action !== "ping" && action !== "ledger" && action !== "me";
+  if (track) {
+    if (/\.list$/.test(action) && BUSY.n === 0) BUSY.label = "در حال بارگذاری…";
+    busyOn();
+  }
+  var p = api0(action, data);
+  if (track) p.then(busyOff, busyOff);
+  return p;
+}
+function api0(action, data) {
   return new Promise(function(resolve, reject) {
     if (!API_URL || /PASTE_|^$/.test(API_URL)) {
       reject(apiErr("noconfig", "آدرس سرور در config.js تنظیم نشده"));
@@ -2411,6 +2480,12 @@ function startApp() {
       return '<label class="xchk"><input type="checkbox" data-' + prefix + '="' + k + '"' + (sel.indexOf(k) >= 0 ? " checked" : "") + "><span>" + esc(XA.perms[k]) + "</span></label>";
     }).join("") + "</div>";
   }
+  function xPermView(perms) {
+    return '<details class="xpv"><summary>دیدن دسترسی\u200Cها</summary><ul class="xpl">' + Object.keys(XA.perms).map(function(k) {
+      var on = perms.indexOf(k) >= 0;
+      return '<li class="' + (on ? "on" : "off") + '"><span aria-hidden="true">' + (on ? "✓" : "✕") + "</span> " + esc(XA.perms[k]) + (on ? "" : '<small class="sr"> (ندارد)</small>') + "</li>";
+    }).join("") + "</ul></details>";
+  }
   function xAdmin() {
     if (!XA.users) {
       xLoadAdmin();
@@ -2418,7 +2493,7 @@ function startApp() {
     }
     var h = '<div class="sec"><div class="sh"><span>کاربران</span><button class="btn small" data-x="userNew">+ کاربر جدید</button></div>';
     h += XA.users.map(function(u) {
-      return '<div class="card xuser"><div class="row1"><b>' + esc(u.name) + '</b><span class="meta">' + esc(u.username) + (u.active ? "" : " \xB7 غیرفعال") + '</span></div><div class="meta">نقش: ' + esc(u.role || "—") + " \xB7 " + faNum(u.perms.length) + ' دسترسی</div><div class="xbtns"><button class="btn small" data-x="userEdit" data-u="' + esc(u.username) + '">ویرایش</button></div></div>';
+      return '<div class="card xuser"><div class="row1"><b>' + esc(u.name) + '</b><span class="meta">' + esc(u.username) + (u.active ? "" : " \xB7 غیرفعال") + '</span></div><div class="meta">نقش: ' + esc(u.role || "—") + " \xB7 " + faNum(u.perms.length) + ' دسترسی</div>' + xPermView(u.perms) + '<div class="xbtns"><button class="btn small" data-x="userEdit" data-u="' + esc(u.username) + '">ویرایش</button></div></div>';
     }).join("");
     if (XA.edit) {
       var e = XA.edit, isNew = !e.exists;
@@ -2428,7 +2503,7 @@ function startApp() {
     }
     h += '</div><div class="sec"><div class="sh"><span>نقش\u200Cها</span><button class="btn small" data-x="roleNew">+ نقش جدید</button></div>';
     h += XA.roles.map(function(r2) {
-      return '<div class="card xuser"><div class="row1"><b>' + esc(r2.role) + '</b><span class="meta">' + faNum(r2.perms.length) + ' دسترسی</span></div><div class="meta">' + esc(r2.desc) + '</div><div class="xbtns"><button class="btn small" data-x="roleEdit" data-r="' + esc(r2.role) + '">ویرایش</button></div></div>';
+      return '<div class="card xuser"><div class="row1"><b>' + esc(r2.role) + '</b><span class="meta">' + faNum(r2.perms.length) + ' دسترسی</span></div><div class="meta">' + esc(r2.desc) + '</div>' + xPermView(r2.perms) + '<div class="xbtns"><button class="btn small" data-x="roleEdit" data-r="' + esc(r2.role) + '">ویرایش</button></div></div>';
     }).join("");
     if (XA.redit) {
       var r = XA.redit;

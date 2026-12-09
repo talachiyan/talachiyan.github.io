@@ -3604,3 +3604,81 @@ body {
   height: 52px;
   font-size: 16px;
 }
+/* ---- پیام «در حال پردازش» و نمایش دسترسی‌ها (۱.۴.۰) ---- */
+#busy {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 30, 40, .38);
+}
+#busy[hidden] {
+  display: none;
+}
+#busy .busybox {
+  display: flex;
+  align-items: center;
+  max-width: 86vw;
+  padding: 16px 22px;
+  border-radius: 14px;
+  background: #fffdf8;
+  color: #14232b;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .25);
+}
+#busy .spin {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-left: 12px;
+  border: 3px solid #f6c48a;
+  border-top-color: #f08a1c;
+  border-radius: 50%;
+  animation: busyspin .8s linear infinite;
+}
+@keyframes busyspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #busy .spin {
+    animation-duration: 2.4s;
+  }
+}
+.xpv {
+  margin: 6px 0 2px;
+}
+.xpv summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+.xpl {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.xpl li {
+  flex: 1 1 200px;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.xpl li.on {
+  color: var(--ink);
+}
+.xpl li.off {
+  color: var(--muted);
+  opacity: .6;
+}
+.xpl .sr {
+  font-size: 11px;
+}
