@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.1.0";
+var APP_VERSION = "1.2.0";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -2435,8 +2435,199 @@ function startApp() {
       h += '<div class="card xform" id="xrf"><h3>' + (r.exists ? "ویرایش نقش" : "نقش جدید") + '</h3><label>نام نقش<input id="xr-name" value="' + esc(r.role) + '"' + (r.exists ? " disabled" : "") + '></label><label>توضیح<input id="xr-desc" value="' + esc(r.desc) + '"></label><div class="meta">دسترسی\u200Cها</div>' + xPermBoxes("rp", r.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="roleSave">ذخیره</button><button class="btn" data-x="roleCancel">انصراف</button>' + (r.exists ? '<button class="btn danger" data-x="roleDel">حذف</button>' : "") + "</div></div>";
     }
     h += '</div><div class="sec"><div class="sh"><span>رمز خودم</span></div><div class="card xform" id="xpf"><label>رمز فعلی<input id="xp-old" type="password" class="ltr" autocomplete="current-password"></label><label>رمز جدید (حداقل ۸ نویسه)<input id="xp-new" type="password" class="ltr" autocomplete="new-password"></label><div class="xbtns"><button class="btn primary" data-x="pwSave">تغییر رمز</button></div></div></div>';
-    return h;
+    return h + xiHtml();
   }
+  /* ---------- ورود اطلاعات از فایل اکسل (فقط مدیر) ---------- */
+  var XI = { plan: null, msg: "", busy: false, fname: "" };
+  function xiND(s) {
+    return String(s == null ? "" : s).replace(/[۰-۹]/g, function(d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); }).replace(/[٠-٩]/g, function(d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
+  }
+  function xiNorm(s) {
+    return String(s || "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[‌\s]+/g, " ").trim();
+  }
+  async function xiInflate(bytes) {
+    var ds = new DecompressionStream("deflate-raw");
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer());
+  }
+  async function xiUnzip(buf) {
+    var u = new Uint8Array(buf), dv = new DataView(buf), eocd = -1, i;
+    for (i = u.length - 22; i >= 0 && i > u.length - 66000; i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+    if (eocd < 0) throw new Error("فایل اکسل معتبر نیست");
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), out = {}, dec = new TextDecoder();
+    for (i = 0; i < n; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      var name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + el + cl;
+      if (!/^xl\/(worksheets\/sheet1\.xml|sharedStrings\.xml)$/.test(name)) continue;
+      var ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u.subarray(ds, ds + csize);
+      out[name] = dec.decode(method === 0 ? raw : await xiInflate(raw));
+    }
+    return out;
+  }
+  function xiRows(files) {
+    var sx = files["xl/worksheets/sheet1.xml"];
+    if (!sx) throw new Error("برگهٔ اول فایل پیدا نشد");
+    var P = new DOMParser(), shared = [];
+    if (files["xl/sharedStrings.xml"]) {
+      Array.prototype.forEach.call(P.parseFromString(files["xl/sharedStrings.xml"], "text/xml").getElementsByTagName("si"), function(si) {
+        shared.push(Array.prototype.map.call(si.getElementsByTagName("t"), function(t) { return t.textContent; }).join(""));
+      });
+    }
+    var rows = [];
+    Array.prototype.forEach.call(P.parseFromString(sx, "text/xml").getElementsByTagName("row"), function(r) {
+      var o = {};
+      Array.prototype.forEach.call(r.getElementsByTagName("c"), function(c) {
+        var col = (c.getAttribute("r") || "").replace(/\d+/g, ""), t = c.getAttribute("t"), v = null;
+        if (t === "inlineStr") { v = Array.prototype.map.call(c.getElementsByTagName("t"), function(x) { return x.textContent; }).join(""); }
+        else { var ve = c.getElementsByTagName("v")[0]; if (ve) v = t === "s" ? shared[Number(ve.textContent)] : ve.textContent; }
+        if (v !== null && v !== "") o[col] = v;
+      });
+      rows.push(o);
+    });
+    return rows;
+  }
+  function xiDate(v) {
+    var s = xiND(v).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    if (/^\d+(\.\d+)?$/.test(s) && Number(s) > 30000) { var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(s)) * 864e5); return toISO(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+    return "";
+  }
+  function xiSku(name, packText, price) {
+    var prods = (state.products || []).filter(function(x) { return xiNorm(x.name) === xiNorm(name); });
+    if (!prods.length) return null;
+    var t = xiNorm(xiND(packText)), kgm = /(\d+(?:\.\d+)?)\s*کیلو/.exec(t), c = prods;
+    if (kgm) { var f = c.filter(function(x) { return Number(x.kg) === Number(kgm[1]); }); if (f.length) c = f; }
+    if (c.length > 1) { var f2 = c.filter(function(x) { return t.indexOf(xiNorm(x.unit)) === 0; }); if (f2.length) c = f2; }
+    if (c.length > 1) { var f3 = c.filter(function(x) { return Number(x.price) === Number(price); }); if (f3.length) c = f3; }
+    return c.length === 1 ? c[0] : null;
+  }
+  function xiBuild(rows) {
+    var H = {}, hr = rows[0] || {}, errs = [], groups = [], gmap = {};
+    Object.keys(hr).forEach(function(k) { H[xiNorm(hr[k])] = k; });
+    var need = ["مرکز", "تاریخ تحویل (میلادی)", "محصول", "بسته", "تعداد", "قیمت واحد (تومان)", "نوع"];
+    var miss = need.filter(function(n) { return !H[n]; });
+    if (miss.length) throw new Error("ستون‌های لازم پیدا نشد: " + miss.join("، "));
+    var g = function(r, n) { return H[n] ? r[H[n]] : ""; };
+    rows.slice(1).forEach(function(r, ri) {
+      var cn = xiNorm(g(r, "مرکز"));
+      if (!cn) return;
+      var line = ri + 2, kind = xiNorm(g(r, "نوع")), date = xiDate(g(r, "تاریخ تحویل (میلادی)")), qty = Number(xiND(g(r, "تعداد"))), price = Number(xiND(g(r, "قیمت واحد (تومان)")));
+      if (kind !== "امانی") { errs.push("ردیف " + faNum(line) + ": نوع «" + kind + "» پشتیبانی نمی‌شود (فعلاً فقط امانی)"); return; }
+      if (!date) { errs.push("ردیف " + faNum(line) + ": تاریخ خوانده نشد"); return; }
+      if (!(qty > 0) || !(price > 0)) { errs.push("ردیف " + faNum(line) + ": تعداد یا قیمت خوانده نشد"); return; }
+      var sku = xiSku(g(r, "محصول"), g(r, "بسته"), price);
+      if (!sku) { errs.push("ردیف " + faNum(line) + ": کالای «" + g(r, "محصول") + " / " + g(r, "بسته") + "» در کالاها پیدا نشد"); return; }
+      var st = xiND(g(r, "وضعیت")), dm = /(\d{4}-\d{2}-\d{2})/.exec(st), fileNo = xiND(g(r, "شماره فاکتور")).replace(/\D/g, ""), key = [cn, date, fileNo].join("|");
+      if (Number(sku.price) !== price) errs.push("ردیف " + faNum(line) + ": قیمت فایل با قیمت کالاها فرق دارد؛ قیمت کالاها اعمال می‌شود");
+      var G = gmap[key];
+      if (!G) { G = gmap[key] = { name: cn, manager: xiNorm(g(r, "مدیر")), phone: xiND(g(r, "تلفن")).trim(), address: xiNorm(g(r, "آدرس")), date: date, due: dm ? dm[1] : "", fileNo: fileNo, lines: [] }; groups.push(G); }
+      G.lines.push({ sku: sku, qty: qty, price: Number(sku.price) });
+    });
+    var used = {}, maxU = 0, cur = Number((state.set.counters || {}).inv) || 1001;
+    state.invs.forEach(function(x) { if (x.docType === "inv") { var n = Number(x.no); used[n] = 1; if (n > maxU) maxU = n; } });
+    var next = Math.max(cur, maxU + 1);
+    groups.forEach(function(G) {
+      var ex = state.clinics.filter(function(c) { return xiNorm(c.name) === G.name; })[0];
+      G.clinicId = ex ? ex.id : "";
+      var sig = G.lines.map(function(l) { return l.sku.typeKey + "|" + l.sku.packKey + "|" + l.qty; }).sort().join(",");
+      G.dup = !!ex && state.invs.some(function(x) {
+        return x.clinicId === ex.id && x.date === G.date && x.kind === "consign" && (x.lines || []).map(function(l) { return l.type + "|" + l.pack + "|" + Number(l.qty); }).sort().join(",") === sig;
+      });
+      G.payDays = G.due ? daysBetween(G.date, G.due) : 0;
+      var sub = 0;
+      G.lines.forEach(function(l) { sub += Math.round(l.qty * l.price); });
+      G.sub = sub;
+      G.total = Math.round(sub * (1 + Number(state.set.tax || 0) / 100));
+      if (G.dup) return;
+      var no = Number(G.fileNo);
+      if (!no || used[no]) { while (used[next]) next++; no = next; }
+      used[no] = 1;
+      G.no = no;
+      if (no >= next) next = no + 1;
+    });
+    return { groups: groups, errs: errs };
+  }
+  async function xiLoad(file) {
+    XI.plan = null; XI.msg = ""; XI.fname = file.name;
+    try {
+      if (!state.setLoaded || !state.products || !state.products.length) throw new Error("برنامه هنوز کالاها و تنظیمات را نگرفته؛ چند ثانیه صبر کنید و دوباره انتخاب کنید");
+      XI.plan = xiBuild(xiRows(await xiUnzip(await file.arrayBuffer())));
+      if (!XI.plan.groups.length) XI.msg = "ردیف قابل ورودی پیدا نشد";
+    } catch (e) { XI.msg = "خطا: " + (e.message || e); }
+    if (state.tab === "admin") render();
+  }
+  async function xiSave() {
+    var P = XI.plan, d = await invDb();
+    if (!P || !d) { XI.msg = "ذخیره‌سازی در این نمایش فعال نیست"; render(); return; }
+    var done = 0, skipped = 0, maxNo = 0;
+    try {
+      for (var gi = 0; gi < P.groups.length; gi++) {
+        var G = P.groups[gi];
+        if (G.dup) { skipped++; continue; }
+        var stamp = Date.now() + gi * 100, tax = Number(state.set.tax || 0), no = G.no, dn = docNo("inv", no);
+        var lines = G.lines.map(function(l) {
+          var s = l.sku;
+          return { type: s.typeKey, pack: s.packKey, name: s.name, packName: packName({ n: s.unit, kg: Number(s.kg), lbl: s.lbl || void 0 }), unit: s.unit, kg: Number(s.kg), qty: l.qty, price: l.price, free: false, batch: "" };
+        });
+        var dels2 = G.lines.map(function(l, i) {
+          var s = l.sku, o = { id: String(stamp + i), kind: "consign", tk: s.typeKey, pk: s.packKey, unitPrice: l.price, product: s.name + "، " + packName({ n: s.unit, kg: Number(s.kg), lbl: s.lbl || void 0 }), qty: l.qty, unit: s.unit, date: G.date, invoiceNo: dn, checks: [], payments: [], weight: Number(s.kg) * l.qty, settled: false, plannedAmount: Math.round(l.qty * l.price * (1 + tax / 100)) };
+          if (G.due) o.due = G.due;
+          return o;
+        });
+        var cid = G.clinicId, c = cid ? getC(cid) : null;
+        if (!c) {
+          var cdoc = { name: G.name, district: "", phone: G.phone, address: G.address, manager: G.manager, status: "sample", order: Date.now() + gi, confidence: "ورود از فایل", deliveries: dels2, lastVisit: G.date, econ: "", postal: "" };
+          var ref = await d.collection("clinics").add(cdoc);
+          cid = ref.id; G.clinicId = cid;
+          state.clinics.push(Object.assign({ id: cid }, cdoc));
+          c = getC(cid);
+        } else {
+          var patch = { deliveries: dels(c).concat(dels2) };
+          if (c.status === "new" || !c.status) patch.status = "sample";
+          if (!c.lastVisit) patch.lastVisit = G.date;
+          await save(cid, patch);
+        }
+        var tot = invTotals({ docType: "inv", kind: "consign", taxRate: tax, lines: lines });
+        var doc = { docType: "inv", no: no, date: G.date, kind: "consign", clinicId: cid, buyer: { name: c.name || G.name, address: c.address || G.address, phone: c.phone || G.phone, econ: c.econ || "", postal: c.postal || "" }, lines: lines, payDays: G.payDays, payCustom: false, payNote: G.payDays ? "" : "تسویه بعد از فروش", due: G.due, note: "ورود از فایل اکسل", taxRate: tax, subtotal: tot.sub, tax: tot.tax, total: tot.total, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+        var r2 = await d.collection("invoices").add(doc);
+        doc.id = r2.id;
+        state.invs.push(doc);
+        if (no > maxNo) maxNo = no;
+        done++;
+      }
+      if (maxNo >= Number(state.set.counters.inv || 0)) { state.set.counters.inv = maxNo + 1; await saveSet(); }
+      XI.msg = "✓ " + faNum(done) + " فاکتور ثبت شد" + (skipped ? " · " + faNum(skipped) + " مورد تکراری رد شد" : "");
+      XI.plan = null;
+    } catch (e) {
+      XI.msg = "ذخیره کامل نشد: " + (e.message || e.code || "خطا") + " — قبل از تلاش دوباره، فهرست مراکز و فاکتورها را نگاه کنید (" + faNum(done) + " مورد ثبت شده بود)";
+      XI.plan = null;
+    }
+    render();
+  }
+  function xiHtml() {
+    if (!(window.__can("issue_invoices") && window.__can("view_prices") && window.__can("view_invoice_total"))) return "";
+    var h = '<div class="sec"><div class="sh"><span>ورود اطلاعات از فایل اکسل</span></div><div class="card xform"><p class="meta">فایل اکسل مراکز و تحویل‌ها را انتخاب کنید. اول فهرست نشان داده می‌شود و فقط بعد از «تأیید» ذخیره می‌شود. فعلاً فقط تحویل‌های امانی.</p><label>فایل (xlsx)<input id="xi-file" type="file" accept=".xlsx"></label>';
+    if (XI.msg) h += '<p class="meta" role="status">' + esc(XI.msg) + "</p>";
+    var P = XI.plan;
+    if (P) {
+      P.errs.forEach(function(e) { h += '<p class="meta" style="color:#c0392b">' + esc(e) + "</p>"; });
+      P.groups.forEach(function(G, gi) {
+        h += '<div class="card xuser"><div class="row1"><b>' + esc(G.name) + '</b><span class="meta">' + (G.dup ? "تکراری — رد می‌شود" : G.clinicId ? "مرکز موجود" : "مرکز جدید") + '</span></div><div class="meta">تاریخ: ' + esc(fa(G.date)) + (G.dup ? "" : " · فاکتور " + esc(docNo("inv", G.no))) + (G.due ? " · موعد " + esc(fa(G.due)) : "") + '</div><div class="meta">' + G.lines.map(function(l) { return esc(l.sku.name) + " " + faNum(l.qty) + " " + esc(l.sku.unit); }).join("، ") + '</div><div class="meta">جمع: ' + fmt(G.sub) + " تومان · با مالیات: " + fmt(G.total) + "</div>" + (G.dup ? "" : '<div class="xrow2"><label>مدیر<input type="text" data-xim="' + gi + '" value="' + esc(G.manager) + '"></label><label>تلفن<input type="text" class="ltr" data-xip="' + gi + '" value="' + esc(G.phone) + '" inputmode="tel"></label></div>') + "</div>";
+      });
+      if (P.groups.some(function(G) { return !G.dup; })) h += '<div class="xbtns"><button class="btn primary" data-x="impGo"' + (XI.busy ? " disabled" : "") + '>تأیید و ذخیره</button><button class="btn" data-x="impCancel">لغو</button></div>';
+    }
+    return h + "</div></div>";
+  }
+  document.addEventListener("change", function(ev) {
+    var t = ev.target;
+    if (t && t.id === "xi-file" && t.files && t.files[0]) xiLoad(t.files[0]);
+    else if (t && XI.plan && t.getAttribute) {
+      var im = t.getAttribute("data-xim"), ip = t.getAttribute("data-xip");
+      if (im !== null && XI.plan.groups[im]) XI.plan.groups[im].manager = xiNorm(t.value);
+      if (ip !== null && XI.plan.groups[ip]) XI.plan.groups[ip].phone = xiND(t.value).trim();
+    }
+  });
   window.extTabs = { ledger: xLedger, admin: xAdmin };
   function xChecked(attr) {
     return Array.prototype.slice.call(document.querySelectorAll("[data-" + attr + "]")).filter(function(i) {
@@ -2471,6 +2662,8 @@ function startApp() {
       render();
       return;
     }
+    if (a === "impCancel") { XI.plan = null; XI.msg = ""; render(); return; }
+    if (a === "impGo") { if (XI.busy) return; XI.busy = true; xiSave().then(function() { XI.busy = false; }, function() { XI.busy = false; }); return; }
     if (a === "userNew") {
       XA.edit = { exists: false, username: "", name: "", role: "همکار", active: true, perms: (XA.roles.filter(function(r) {
         return r.role === "همکار";
@@ -3249,7 +3442,7 @@ ${xr}
       const c = getC(doc.clinicId), stamp = Date.now();
       const newD = doc.lines.map((l, i) => {
         const k = d.kind;
-        const dd = { id: String(stamp + i), kind: k, product: l.name + "، " + l.packName, qty: l.qty, unit: l.unit, date: doc.date, invoiceNo: docNo(doc.docType, no), checks: [], payments: [], weight: l.kg * l.qty };
+        const dd = { id: String(stamp + i), kind: k, tk: l.type, pk: l.pack, unitPrice: l.price, product: l.name + "، " + l.packName, qty: l.qty, unit: l.unit, date: doc.date, invoiceNo: docNo(doc.docType, no), checks: [], payments: [], weight: l.kg * l.qty };
         if (l.batch) dd.batch = l.batch;
         if (priced) {
           if (due) dd.due = due;

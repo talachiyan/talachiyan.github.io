@@ -3230,12 +3230,25 @@ body {
   }
 }
 #login {
-  min-height: 100vh;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  overflow-y: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 0;
+  padding: 20px 16px;
   box-sizing: border-box;
+  background: linear-gradient(180deg, var(--bgtop), var(--bg) 70%);
+}
+#login[hidden] {
+  display: none;
+}
+#login .lbox {
+  margin: auto;
 }
 #login .lbox {
   width: 100%;
@@ -3248,6 +3261,7 @@ body {
   text-align: center;
 }
 #login h1 {
+  color: var(--ink);
   font-size: 19px;
   margin: 8px 0 2px;
 }
@@ -3414,3 +3428,12 @@ body {
 .prow .pu, .prow .pu2 { font-size: 13px; }
 .prow .pbtns { display: flex; gap: 6px; flex-wrap: wrap; }
 .prnew { margin-top: 12px; padding-top: 12px; border-top: 2px dashed rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 10px; }
+.xrow2 {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 6px -4px 0;
+}
+.xrow2 label {
+  flex: 1 1 140px;
+  margin: 0 4px 6px;
+}
