@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.3.1";
+var APP_VERSION = "1.3.2";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -3024,7 +3024,7 @@ function startApp() {
     const v = state.invv;
     if (!v) return viewInv();
     return `<div class="xcard" style="padding:10px!important"><img id="pdfimg" alt="پیش\u200Cنمایش سند" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" src="${state.invImg || ""}"></div>
-  <div class="grid2" style="margin-block:8px"><button class="btn primary" data-act="invPdf">دانلود PDF</button><button class="btn" data-go="inv">فهرست اسناد</button></div>
+  <div class="grid2" style="margin-block:8px"><button class="btn primary" data-act="invPdf">دانلود PDF</button><button class="btn" data-go="inv">فهرست اسناد</button></div>${window.__can("delete_data") ? '<div class="ivbtns"><button class="btn danger" data-act="invDel">حذف این سند (ثبت اشتباه)</button></div>' : ""}
   <div class="mline" style="text-align:center">${v.docType === "inv" ? "فاکتور" : "فرم تحویل"} ${docNo(v.docType, v.no)} ثبت شد${v.clinicId && v.clinicId !== "__new" ? " و تحویل\u200Cها در پرونده\u200Cی مرکز آمد" : ""}.</div>`;
   }
   const PW = 1240, PH = 1754;
@@ -3481,6 +3481,7 @@ ${xr}
         return;
       }
     }
+    if (d.srcGid) doc.fromOrder = true;
     const cl2 = getC(doc.clinicId);
     if (cl2 && isInv && (doc.buyer.econ && doc.buyer.econ !== cl2.econ || doc.buyer.postal && doc.buyer.postal !== cl2.postal)) await save(cl2.id, { econ: doc.buyer.econ || cl2.econ || "", postal: doc.buyer.postal || cl2.postal || "" });
     if (cl2 && d.srcGid) {
@@ -3683,6 +3684,42 @@ ${xr}
       }
       state.invd = dr;
       await createDoc();
+    } else if (a === "invDel") {
+      const v = state.invv;
+      if (!v || !window.__can("delete_data")) return;
+      const no = docNo(v.docType, v.no), c = v.clinicId ? getC(v.clinicId) : null;
+      const linked = c ? dels(c).filter((x) => x.invoiceNo === no || x.formNo === no) : [];
+      if (!v.fromOrder && linked.some((x) => (x.payments || []).length || x.settled || (x.checks || []).length)) {
+        toast("این سند پرداخت یا چک ثبت‌شده دارد؛ اول آن‌ها را از پروندهٔ مرکز حذف کنید");
+        return;
+      }
+      if (!confirm((v.docType === "inv" ? "فاکتور " : "فرم تحویل ") + no + " برای «" + (v.buyer && v.buyer.name || "") + "» حذف شود؟\n" + (v.fromOrder ? "تحویل‌های سفارش در پروندهٔ مرکز می‌ماند و فقط شمارهٔ سند از آن‌ها برداشته می‌شود." : "تحویل‌های همین سند هم از پروندهٔ مرکز پاک می‌شود.") + "\nاین کار برگشت ندارد و شمارهٔ سند دوباره استفاده نمی‌شود.")) return;
+      const dbx = await invDb();
+      if (!dbx) {
+        toast("حذف در این نمایش فعال نیست");
+        return;
+      }
+      try {
+        if (c && linked.length) {
+          const nd = v.fromOrder ? dels(c).map((x) => {
+            if (x.invoiceNo !== no && x.formNo !== no) return x;
+            const y = Object.assign({}, x);
+            delete y.invoiceNo;
+            delete y.formNo;
+            return y;
+          }) : dels(c).filter((x) => x.invoiceNo !== no && x.formNo !== no);
+          await save(c.id, { deliveries: nd });
+        }
+        await dbx.collection("invoices").doc(v.id).delete();
+        state.invs = state.invs.filter((x) => x.id !== v.id);
+        state.invv = null;
+        state.tab = "inv";
+        toast("سند حذف شد");
+        render();
+        window.scrollTo(0, 0);
+      } catch (e2) {
+        toast("حذف انجام نشد: " + (e2.message || e2.code || "خطا"));
+      }
     } else if (a === "invOpen") openDoc(t.dataset.iid);
     else if (a === "invPdf") pdfDownload();
     else if (a === "ivType") {
