@@ -1,5 +1,5 @@
 /* سرویس‌ورکر: کش آفلاین فایل‌های برنامه. درخواست‌های API (دامنه‌ی دیگر) هرگز کش نمی‌شوند. */
-var VER = 'pk-1.4.0';
+var VER = 'pk-1.4.1';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/Vazirmatn.woff2', 'fonts/YekanBakh.ttf'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VER).then(function (c) {

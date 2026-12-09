@@ -3682,3 +3682,84 @@ body {
 .xpl .sr {
   font-size: 11px;
 }
+/* ---- صفحهٔ کاربران (۱.۴.۱) ---- */
+.xwrap {
+  max-width: 880px;
+  margin: 0 auto;
+}
+.xsec {
+  margin: 0 0 26px;
+}
+.xhd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+}
+.xhd h2 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ink);
+}
+.xhd .cnt {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  vertical-align: middle;
+}
+.xerr {
+  margin: 0 0 18px;
+  padding: 14px;
+  border: 1px solid #f1b8b3;
+  border-radius: 12px;
+  background: #fdeceb;
+  color: #8a2b22;
+}
+.xerr p {
+  margin: 6px 0 10px;
+  font-size: 14px;
+}
+.xuser .row1 b {
+  font-size: 16px;
+}
+.xform input[type=file] {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  font: inherit;
+}
+.xform h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.xuser {
+  display: block !important;
+  padding: 12px 14px !important;
+  margin: 0 0 10px !important;
+}
+.xuser > * {
+  margin-top: 0;
+  margin-bottom: 6px;
+}
+.xuser .row1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.xuser .xbtns {
+  margin: 8px 0 0;
+}
+.xuser .xpv {
+  margin: 4px 0 4px;
+}

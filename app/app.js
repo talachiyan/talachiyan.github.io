@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.4.0";
+var APP_VERSION = "1.4.1";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -2417,7 +2417,7 @@ function startApp() {
     if (_f) state.tab = _f[0];
   }
   var XL = { rows: null, t: 0, busy: false };
-  var XA = { users: null, roles: null, perms: null, edit: null, redit: null, busy: false, msg: "" };
+  var XA = { err: "", users: null, roles: null, perms: null, edit: null, redit: null, busy: false, msg: "" };
   function xtime(s) {
     var m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || ""));
     if (!m) return esc(s || "");
@@ -2465,11 +2465,13 @@ function startApp() {
       XA.users = r[0].users;
       XA.roles = r[1].roles;
       XA.perms = r[1].perms;
+      XA.err = "";
     }).catch(function(e) {
       XA.users = XA.users || [];
       XA.roles = XA.roles || [];
       XA.perms = XA.perms || {};
-      toast(e.message);
+      XA.err = e && e.message || "خطای نامشخص";
+      toast(XA.err);
     }).then(function() {
       XA.busy = false;
       if (state.tab === "admin") render();
@@ -2486,22 +2488,27 @@ function startApp() {
       return '<li class="' + (on ? "on" : "off") + '"><span aria-hidden="true">' + (on ? "✓" : "✕") + "</span> " + esc(XA.perms[k]) + (on ? "" : '<small class="sr"> (ندارد)</small>') + "</li>";
     }).join("") + "</ul></details>";
   }
+  function xsh(title, n, btn) {
+    return '<div class="xhd"><h2>' + title + (n !== null ? '<span class="cnt">' + faNum(n) + "</span>" : "") + "</h2>" + (btn || "") + "</div>";
+  }
   function xAdmin() {
     if (!XA.users) {
       xLoadAdmin();
       return '<div class="sec"><p class="meta">در حال بارگذاری…</p></div>';
     }
-    var h = '<div class="sec"><div class="sh"><span>کاربران</span><button class="btn small" data-x="userNew">+ کاربر جدید</button></div>';
+    var h = '<div class="xwrap">';
+    if (XA.err) h += '<div class="xerr" role="alert"><b>فهرست کاربران بارگذاری نشد</b><p>' + esc(XA.err) + '</p><button class="btn" data-x="adminRetry">تلاش دوباره</button></div>';
+    h += '<div class="sec xsec">' + xsh("کاربران", XA.err ? null : XA.users.length, '<button class="btn small" data-x="userNew">+ کاربر جدید</button>');
     h += XA.users.map(function(u) {
       return '<div class="card xuser"><div class="row1"><b>' + esc(u.name) + '</b><span class="meta">' + esc(u.username) + (u.active ? "" : " \xB7 غیرفعال") + '</span></div><div class="meta">نقش: ' + esc(u.role || "—") + " \xB7 " + faNum(u.perms.length) + ' دسترسی</div>' + xPermView(u.perms) + '<div class="xbtns"><button class="btn small" data-x="userEdit" data-u="' + esc(u.username) + '">ویرایش</button></div></div>';
-    }).join("");
+    }).join("") || (XA.err ? "" : '<div class="empty">هنوز کاربری ثبت نشده</div>');
     if (XA.edit) {
       var e = XA.edit, isNew = !e.exists;
       h += '<div class="card xform" id="xuf"><h3>' + (isNew ? "کاربر جدید" : "ویرایش " + esc(e.username)) + '</h3><label>نام کاربری (انگلیسی)<input id="xu-user" class="ltr" value="' + esc(e.username) + '"' + (isNew ? "" : " disabled") + ' autocapitalize="none" autocomplete="off"></label><label>نام نمایشی<input id="xu-name" value="' + esc(e.name) + '"></label><label>نقش<select id="xu-role" data-xc="role"><option value="">سفارشی</option>' + XA.roles.map(function(r2) {
         return "<option" + (r2.role === e.role ? " selected" : "") + ">" + esc(r2.role) + "</option>";
       }).join("") + "</select></label><label>" + (isNew ? "رمز (حداقل ۸ نویسه)" : "رمز جدید (خالی = بدون تغییر)") + '<input id="xu-pw" type="password" class="ltr" autocomplete="new-password"></label><label class="xchk"><input type="checkbox" id="xu-act"' + (e.active !== false ? " checked" : "") + '><span>حساب فعال است</span></label><div class="meta">دسترسی\u200Cها</div>' + xPermBoxes("up", e.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="userSave">ذخیره</button><button class="btn" data-x="userCancel">انصراف</button>' + (isNew ? "" : '<button class="btn danger" data-x="userDel">حذف</button>') + "</div></div>";
     }
-    h += '</div><div class="sec"><div class="sh"><span>نقش\u200Cها</span><button class="btn small" data-x="roleNew">+ نقش جدید</button></div>';
+    h += '</div><div class="sec xsec">' + xsh("نقش\u200Cها", XA.err ? null : XA.roles.length, '<button class="btn small" data-x="roleNew">+ نقش جدید</button>');
     h += XA.roles.map(function(r2) {
       return '<div class="card xuser"><div class="row1"><b>' + esc(r2.role) + '</b><span class="meta">' + faNum(r2.perms.length) + ' دسترسی</span></div><div class="meta">' + esc(r2.desc) + '</div>' + xPermView(r2.perms) + '<div class="xbtns"><button class="btn small" data-x="roleEdit" data-r="' + esc(r2.role) + '">ویرایش</button></div></div>';
     }).join("");
@@ -2509,8 +2516,8 @@ function startApp() {
       var r = XA.redit;
       h += '<div class="card xform" id="xrf"><h3>' + (r.exists ? "ویرایش نقش" : "نقش جدید") + '</h3><label>نام نقش<input id="xr-name" value="' + esc(r.role) + '"' + (r.exists ? " disabled" : "") + '></label><label>توضیح<input id="xr-desc" value="' + esc(r.desc) + '"></label><div class="meta">دسترسی\u200Cها</div>' + xPermBoxes("rp", r.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="roleSave">ذخیره</button><button class="btn" data-x="roleCancel">انصراف</button>' + (r.exists ? '<button class="btn danger" data-x="roleDel">حذف</button>' : "") + "</div></div>";
     }
-    h += '</div><div class="sec"><div class="sh"><span>رمز خودم</span></div><div class="card xform" id="xpf"><label>رمز فعلی<input id="xp-old" type="password" class="ltr" autocomplete="current-password"></label><label>رمز جدید (حداقل ۸ نویسه)<input id="xp-new" type="password" class="ltr" autocomplete="new-password"></label><div class="xbtns"><button class="btn primary" data-x="pwSave">تغییر رمز</button></div></div></div>';
-    return h + xiHtml();
+    h += '</div><div class="sec xsec">' + xsh("تغییر رمز من", null) + '<div class="card xform" id="xpf"><div class="xrow2"><label>رمز فعلی<input id="xp-old" type="password" class="ltr" autocomplete="current-password"></label><label>رمز جدید (حداقل ۸ نویسه)<input id="xp-new" type="password" class="ltr" autocomplete="new-password"></label></div><div class="xbtns"><button class="btn primary" data-x="pwSave">تغییر رمز</button></div></div></div>';
+    return h + xiHtml() + "</div>";
   }
   /* ---------- ورود اطلاعات از فایل اکسل (فقط مدیر) ---------- */
   var XI = { plan: null, msg: "", busy: false, fname: "" };
@@ -2682,7 +2689,7 @@ function startApp() {
   }
   function xiHtml() {
     if (!(window.__can("issue_invoices") && window.__can("view_prices") && window.__can("view_invoice_total"))) return "";
-    var h = '<div class="sec"><div class="sh"><span>ورود اطلاعات از فایل اکسل</span></div><div class="card xform"><p class="meta">فایل اکسل مراکز و تحویل‌ها را انتخاب کنید. اول فهرست نشان داده می‌شود و فقط بعد از «تأیید» ذخیره می‌شود. فعلاً فقط تحویل‌های امانی. مبلغ‌ها همان مبلغ فایل است (بدون مالیات).</p><label>فایل (xlsx)<input id="xi-file" type="file" accept=".xlsx"></label>';
+    var h = '<div class="sec xsec">' + xsh("ورود اطلاعات از فایل اکسل", null) + '<div class="card xform"><p class="meta">فایل اکسل مراکز و تحویل‌ها را انتخاب کنید. اول فهرست نشان داده می‌شود و فقط بعد از «تأیید» ذخیره می‌شود. فعلاً فقط تحویل‌های امانی. مبلغ‌ها همان مبلغ فایل است (بدون مالیات).</p><label>فایل (xlsx)<input id="xi-file" type="file" accept=".xlsx"></label>';
     if (XI.msg) h += '<p class="meta" role="status">' + esc(XI.msg) + "</p>";
     var P = XI.plan;
     if (P) {
@@ -2737,6 +2744,7 @@ function startApp() {
       render();
       return;
     }
+    if (a === "adminRetry") { XA.users = null; XA.err = ""; XA.busy = false; render(); return; }
     if (a === "impCancel") { XI.plan = null; XI.msg = ""; render(); return; }
     if (a === "impGo") { if (XI.busy) return; XI.busy = true; xiSave().then(function() { XI.busy = false; }, function() { XI.busy = false; }); return; }
     if (a === "userNew") {
