@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>بازرگانی نارنیا</title>
+<meta name="theme-color" content="#f08a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="پیگیری">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<div id="login" hidden><div class="lbox"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><circle cx="24" cy="26" r="17" fill="#f08a1c"/><circle cx="24" cy="26" r="13.5" fill="#ffd08a"/><g stroke="#f08a1c" stroke-width="2" stroke-linecap="round"><path d="M24 26V13M24 26l11 6.5M24 26l-11 6.5M24 26l11-6.5M24 26l-11-6.5"/></g><path d="M24 9c1-4 5-6 9-5-1 4-5 6-9 5z" fill="#2f9e5b"/></svg><h1>بازرگانی نارنیا</h1><p>پیگیری کلینیک‌ها · برای ورود، نام کاربری و رمز را بزن</p>
+<form id="loginForm" autocomplete="on"><label>نام کاربری<input id="lu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off"></label><label>رمز<input id="lp" name="password" type="password" autocomplete="current-password"></label><button id="loginBtn" type="submit">ورود</button></form>
+<div id="loginErr" role="alert"></div><div id="loginVer"></div></div></div>
+<div id="topbar" hidden><div class="tl"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><circle cx="24" cy="26" r="17" fill="#f08a1c"/><circle cx="24" cy="26" r="13.5" fill="#ffd08a"/><g stroke="#f08a1c" stroke-width="2" stroke-linecap="round"><path d="M24 26V13M24 26l11 6.5M24 26l-11 6.5M24 26l11-6.5M24 26l-11-6.5"/></g><path d="M24 9c1-4 5-6 9-5-1 4-5 6-9 5z" fill="#2f9e5b"/></svg><b>پیگیری کلینیک‌ها</b></div><div class="tr"><span id="netdot" class="on"></span><span id="who"></span><span id="topx"></span><button class="tbtn" id="logoutBtn" type="button">خروج</button></div></div>
+<nav id="side" hidden></nav>
+<div id="appwrap" hidden>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><circle cx="24" cy="26" r="17" fill="#f08a1c"/><circle cx="24" cy="26" r="13.5" fill="#ffd08a"/><g stroke="#f08a1c" stroke-width="2" stroke-linecap="round"><path d="M24 26V13M24 26l11 6.5M24 26l-11 6.5M24 26l11-6.5M24 26l-11-6.5"/></g><path d="M24 9c1-4 5-6 9-5-1 4-5 6-9 5z" fill="#2f9e5b"/></svg></div><div class="t"><h1>بازرگانی نارنیا</h1><p class="sub">پیگیری کلینیک‌ها و بیمارستان‌های دامپزشکی</p></div></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="nav" id="nav" hidden><button class="btn small" data-tab="home">‹ برگشت</button><b id="navTitle"></b></div>
+</header>
+<main id="main"></main>
+<div id="sheet"></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
