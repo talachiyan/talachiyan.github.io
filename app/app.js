@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.2.0";
+var APP_VERSION = "1.3.0";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -2852,7 +2852,7 @@ function startApp() {
   const lineAmt = (l, kind) => kind === "sample" || kind === "trial" ? 0 : Math.round(Number(l.qty || 0) * (l.type ? linePrice(l) : Number(l.price || 0)));
   function invTotals(d) {
     const sub = d.lines.reduce((s, l) => s + lineAmt(l, d.kind), 0);
-    const rate = d.docType === "inv" ? Number(d.taxRate !== void 0 ? d.taxRate : state.set.tax || 0) : 0;
+    const rate = d.docType === "inv" && d.taxOn !== false ? Number(d.taxRate !== void 0 ? d.taxRate : state.set.tax || 0) : 0;
     const tax = Math.round(sub * rate / 100);
     return { sub, rate, tax, total: sub + tax };
   }
@@ -2867,6 +2867,7 @@ function startApp() {
       payDays: 0,
       payCustom: false,
       note: "",
+      taxOn: true,
       lines: [],
       form: fmDef(),
       prevOn: false
@@ -2958,6 +2959,24 @@ function startApp() {
     h += d.lines.length ? `<div class="tblwrap"><table class="itbl"><thead><tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>وزن</th>${priced ? "<th>مبلغ</th>" : ""}<th></th></tr></thead><tbody>${d.lines.map((l, i) => rowCells(d, l, i)).join("")}</tbody><tfoot><tr><td colspan="2">جمع</td><td>${faNum(q)}</td><td>${kgF(kg)}</td>${priced ? "<td></td>" : ""}<td></td></tr></tfoot></table></div>` : '<div class="empty">هنوز ردیفی ثبت نشده. کالا را انتخاب و \xABثبت در فاکتور\xBB را بزنید.</div>';
     return h;
   }
+  const blankRow = () => ({ type: "", pack: "", qty: 1, batch: "", price: "", free: false });
+  function ivRowsHtml(d) {
+    const priced = d.kind === "sale" || d.kind === "consign", cp = priced && canPrice();
+    let h = `<div class="ivt"><div class="ivh"><span>ردیف</span><span>کالا</span><span>مدل</span><span>تعداد</span>${priced ? "<span>قیمت واحد</span><span>مبلغ</span>" : ""}<span>بچ</span><span></span></div>`;
+    d.lines.forEach((l, i) => {
+      const lp = l.type && l.pack ? linePrice(l) : 0;
+      h += `<div class="ivr" data-i="${i}"><span class="rn">${faNum(i + 1)}</span>
+  <label class="c-t"><em>کالا</em><select data-r="type"><option value="">انتخاب کنید</option>${typesFor(l.type).map((t) => `<option value="${t.k}"${l.type === t.k ? " selected" : ""}>${t.n}</option>`).join("")}</select></label>
+  <label class="c-p"><em>مدل</em><select data-r="pack"><option value="">انتخاب کنید</option>${packsFor(l.type, l.pack).map((p) => `<option value="${p.k}"${l.pack === p.k ? " selected" : ""}>${packName(p)}</option>`).join("")}</select></label>
+  <label class="c-q"><em>تعداد</em><span class="qrow"><button class="chip2" data-act="rQty" data-i="${i}" data-d="-1" aria-label="کم">−</button><input data-r="qty" type="number" min="1" inputmode="numeric" value="${esc(l.qty)}"><button class="chip2" data-act="rQty" data-i="${i}" data-d="1" aria-label="زیاد">+</button></span></label>
+  ${priced ? (cp ? `<label class="c-u"><em>قیمت واحد</em><input data-r="price" type="number" min="0" inputmode="numeric" placeholder="${lp ? esc(lp) : "قیمت لیست"}" value="${esc(l.price || "")}"${l.free ? " disabled" : ""}><span class="fr"><input type="checkbox" data-r="free"${l.free ? " checked" : ""}> رایگان</span></label>` : `<div class="c-u"><em>قیمت واحد</em><b class="ru">${l.free ? "رایگان" : lp ? fmt(lp) : "—"}</b></div>`) + `<div class="c-a"><em>مبلغ</em><b class="ra">${lp || l.free ? fmt(lineAmt(l, d.kind)) : "—"}</b></div>` : ""}
+  <label class="c-b"><em>بچ</em><input data-r="batch" class="ltr" placeholder="اختیاری" value="${esc(l.batch || "")}"></label>
+  <button class="chip2 rdel" data-act="rDel" data-i="${i}" aria-label="حذف ردیف">✕</button></div>`;
+    });
+    h += `</div><div class="ivadd"><button class="btn" data-act="rAdd">+ افزودن ردیف</button></div>`;
+    const q = d.lines.reduce((s2, l) => s2 + (l.type ? Number(l.qty || 0) : 0), 0), kg = d.lines.reduce((s2, l) => s2 + (l.type && l.pack ? lineKg(l) : 0), 0);
+    return h + `<div class="mline ivtot">جمع تعداد: <b>${faNum(q)}</b> · جمع وزن: <b>${kgF(kg)}</b> کیلوگرم</div>`;
+  }
   function buyerHtml(d, isInv) {
     const sel = d.clinicId && d.clinicId !== "__new" ? getC(d.clinicId) : null;
     if (sel) return `<div class="selbuyer"><b>${esc(sel.name)}</b><span class="mline">${esc(d.buyer.phone || "")} ${esc(d.buyer.address || "")}</span><button class="btn small" data-act="ivBuyerClear">تغییر</button></div>
@@ -2977,25 +2996,29 @@ function startApp() {
     const kinds = isInv ? ["sale", "consign"] : ["sale", "consign", "sample", "trial"];
     const pays = d.kind === "consign" ? [30, 60] : [0, 30, 60];
     let h = `<div class="seg" role="group"><button data-act="ivType" data-t="inv" aria-pressed="${isInv}">فاکتور رسمی</button><button data-act="ivType" data-t="del" aria-pressed="${!isInv}">فرم تحویل</button></div>`;
-    h += `<div class="xcard"><h2>خریدار</h2>${buyerHtml(d, isInv)}</div>`;
+    if (!d.lines.length) d.lines.push(blankRow());
     const eg = (n, items) => `<div class="eqgrid" style="grid-template-columns:repeat(${n},1fr)">${items}</div>`;
-    h += `<div class="xcard"><h2>${isInv ? "نوع فاکتور" : "نوع تحویل"}</h2>${eg(2, kinds.map((k) => chip("ivKind", `data-k="${k}"`, IKIND[k], d.kind === k)).join(""))}</div>`;
+    h += `<div class="ivtop"><div class="xcard"><h2>خریدار</h2>${buyerHtml(d, isInv)}</div>`;
     h += `<div class="xcard"><h2>تاریخ <small class="dnow">${fa(d.date)}</small></h2>${eg(3, chip("ivDate", 'data-off="0"', "امروز", d.date === addDays(0)) + chip("ivDate", 'data-off="-1"', "دیروز", d.date === addDays(-1)) + '<button class="chip2" data-act="toggleJp">تاریخ دیگر</button>')}<div class="fld"><div class="jw2" hidden style="margin-top:8px">${jpick("", d.date)}</div></div></div>`;
-    if (priced) h += `<div class="xcard"><h2>${d.kind === "consign" ? "مهلت تسویه" : "شرایط تسویه"}</h2>${eg(pays.length + 1, pays.map((n) => chip("ivPay", `data-n="${n}"`, n ? faNum(n) + " روزه" : "نقدی", !d.payCustom && d.payDays === n)).join("") + chip("ivPayC", "", "دلخواه", d.payCustom))}
+    h += `</div>`;
+    h += `<div class="xcard"><h2>${isInv ? "نوع فاکتور" : "نوع تحویل"}</h2>${eg(2, kinds.map((k) => chip("ivKind", `data-k="${k}"`, IKIND[k], d.kind === k)).join(""))}</div>`;
+    h += `<div class="xcard"><h2>اقلام</h2>${ivRowsHtml(d)}</div>`;
+    h += `<div class="xcard" id="ivsum">${sumHtml(d)}</div>`;
+    let payH = "";
+    if (priced) payH = `<div class="xcard"><h2>${d.kind === "consign" ? "مهلت تسویه" : "شرایط تسویه"}</h2>${eg(pays.length + 1, pays.map((n) => chip("ivPay", `data-n="${n}"`, n ? faNum(n) + " روزه" : "نقدی", !d.payCustom && d.payDays === n)).join("") + chip("ivPayC", "", "دلخواه", d.payCustom))}
    ${d.payCustom ? `<label style="margin-top:8px">تعداد روز (اختیاری)<input data-v="payc" type="number" min="1" inputmode="numeric" value="${d.payDays || ""}" placeholder="مثلاً ۴۵"></label>` : ""}
    <label style="margin-top:8px">توضیح شرایط تسویه (اختیاری)<input data-v="paynote" value="${esc(d.payNote || "")}" placeholder="مثلاً چک ۳ ماهه یا تسویه پس از فروش ۲۰ کیسه"></label>
    ${d.payDays > 0 ? `<div class="mline" style="margin-top:6px">سررسید خودکار: <b>${fa(addTo(d.date, d.payDays))}</b></div>` : ""}</div>`;
-    h += `<div class="xcard"><h2>اقلام</h2><div class="sec">${itemsHtml(d)}</div></div>`;
-    h += `<div class="xcard"><h2>توضیحات</h2><textarea data-v="note" rows="2" placeholder="اختیاری">${esc(d.note)}</textarea></div>`;
-    h += `<div class="xcard" id="ivsum">${sumHtml(d)}</div>`;
-    h += `<div class="grid2"><button class="btn big" data-act="ivPrev">پیش\u200Cنمایش</button><button class="btn primary big" data-act="ivSave">ثبت و ساخت PDF</button></div>`;
+    h += `<div class="ivbot">${payH}<div class="xcard"><h2>توضیحات</h2><textarea data-v="note" rows="3" placeholder="اختیاری">${esc(d.note)}</textarea></div></div>`;
+    h += `<div class="ivbtns"><button class="btn big" data-act="ivPrev">پیش\u200Cنمایش</button><button class="btn primary big" data-act="ivSave">ثبت و ساخت PDF</button></div>`;
     if (d.prevOn && state.prevImg) h += `<div class="xcard" id="prevbox" style="padding:10px!important"><h2>پیش\u200Cنمایش ${isInv ? "فاکتور" : "فرم تحویل"} (ثبت\u200Cنشده)</h2><img alt="پیش\u200Cنمایش" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" src="${state.prevImg}"></div>`;
     return h;
   }
   function sumHtml(d) {
     const t = invTotals(d);
     if (!(d.kind === "sale" || d.kind === "consign")) return '<div class="mline">برای این نوع تحویل، قیمت لازم نیست.</div>';
-    return `<div class="arow"><span>جمع اقلام</span><b>${fmt(t.sub)} تومان</b></div>${d.docType === "inv" ? `<div class="arow"><span>مالیات (${faNum(t.rate)}٪)</span><b>—</b></div>` : ""}<div class="arow"><span><b>مبلغ نهایی</b></span><b class="due" style="color:var(--br2)">${fmt(d.docType === "inv" ? t.sub : t.total)} تومان</b></div>`;
+    const isInv = d.docType === "inv";
+    return `<div class="arow"><span>جمع اقلام</span><b>${fmt(t.sub)} تومان</b></div>${isInv ? `<label class="chk taxchk"><input type="checkbox" data-v="taxon"${d.taxOn !== false ? " checked" : ""}> محاسبه\u200Cی مالیات (${faNum(Number(state.set.tax || 0))}٪)</label>` : ""}${isInv && t.rate > 0 ? `<div class="arow"><span>مالیات (${faNum(t.rate)}٪)</span><b>${fmt(t.tax)} تومان</b></div>` : ""}<div class="arow"><span><b>مبلغ نهایی</b></span><b class="due" style="color:var(--br2)">${fmt(t.total)} تومان</b></div>`;
   }
   function viewInvView() {
     const v = state.invv;
@@ -3164,8 +3187,8 @@ function startApp() {
         ry += 50;
       };
       row("جمع اقلام", fmt(tt.sub) + " تومان");
-      if (isInv) row(`مالیات (${faNum(tt.rate)}٪)`, "");
-      row("مبلغ نهایی", fmt(tt.sub) + " تومان", true);
+      if (isInv && tt.rate > 0) row(`مالیات (${faNum(tt.rate)}٪)`, fmt(tt.tax) + " تومان");
+      row("مبلغ نهایی", fmt(tt.total) + " تومان", true);
       T("شرایط پرداخت:", R, ty + 24, { size: 25, w: 700 });
       const nl = wrapT(termText(v), R - 215, ty + 24, W - bw - 250, { size: 25 });
       ty = Math.max(ry, ty + 30 + nl * 34) + 14;
@@ -3338,6 +3361,21 @@ ${xr}
     const c = getC(d.clinicId);
     if (c) d.buyer = { name: c.name || "", address: c.address || "", phone: c.phone || "", econ: c.econ || "", postal: c.postal || "" };
   }
+  function ivRowUpd(i) {
+    const d = state.invd;
+    if (!d) return;
+    const l = d.lines[i], row = document.querySelector('.ivr[data-i="' + i + '"]');
+    if (row) {
+      const ra = row.querySelector(".ra");
+      if (ra) ra.textContent = l.type && l.pack ? fmt(lineAmt(l, d.kind)) : "—";
+    }
+    const tt = document.querySelector(".ivtot");
+    if (tt) {
+      const q = d.lines.reduce((s2, x) => s2 + (x.type ? Number(x.qty || 0) : 0), 0), kg = d.lines.reduce((s2, x) => s2 + (x.type && x.pack ? lineKg(x) : 0), 0);
+      tt.innerHTML = "جمع تعداد: <b>" + faNum(q) + "</b> · جمع وزن: <b>" + kgF(kg) + "</b> کیلوگرم";
+    }
+    updSum();
+  }
   function updSum() {
     const d = state.invd;
     if (!d) return;
@@ -3350,8 +3388,8 @@ ${xr}
       const t = pType(l.type), p = pPack(l.pack);
       return { type: l.type, pack: l.pack, name: t.n, packName: packName(p), unit: p.n, kg: p.kg, qty: Number(l.qty), price: priced ? linePrice(l) : 0, free: !!l.free, batch: (l.batch || "").trim() };
     };
-    const dl_ = d.lines.map(mk);
-    const tot = invTotals({ docType: d.docType, kind: d.kind, taxRate: state.set.tax, lines: dl_ });
+    const dl_ = d.lines.filter((l) => l.type && l.pack).map(mk);
+    const taxOn = d.taxOn !== false, tot = invTotals({ docType: d.docType, kind: d.kind, taxRate: state.set.tax, taxOn, lines: dl_ });
     const due = priced && d.payDays > 0 ? addTo(d.date, d.payDays) : "";
     return {
       docType: d.docType,
@@ -3366,7 +3404,8 @@ ${xr}
       payNote: priced ? (d.payNote || "").trim() : "",
       due,
       note: d.note.trim(),
-      taxRate: isInv ? Number(state.set.tax || 0) : 0,
+      taxRate: isInv && taxOn ? Number(state.set.tax || 0) : 0,
+      taxOn: taxOn,
       subtotal: tot.sub,
       tax: tot.tax,
       total: tot.total,
@@ -3400,9 +3439,18 @@ ${xr}
       toast("نام خریدار را وارد کنید");
       return;
     }
+    if (d.lines.some((l) => !!l.type !== !!l.pack)) {
+      toast("برای هر ردیف، کالا و مدل را انتخاب کنید");
+      return;
+    }
+    d.lines = d.lines.filter((l) => l.type && l.pack);
     const lines = d.lines;
     if (!lines.length) {
-      toast("حداقل یک کالا را \xABثبت در فاکتور\xBB کنید");
+      toast("حداقل یک کالا را در اقلام انتخاب کنید");
+      return;
+    }
+    if (lines.some((l) => !(Number(l.qty) > 0))) {
+      toast("تعداد هر ردیف را وارد کنید");
       return;
     }
     if (priced && lines.some((l) => !(linePrice(l) > 0))) {
@@ -3679,6 +3727,22 @@ ${xr}
       d.cOpen = true;
       d.buyer = { name: "", address: "", phone: "", econ: "", postal: "" };
       render();
+    } else if (a === "rAdd") {
+      if (d.lines.length >= MAXL) {
+        toast("حداکثر ۱۲ ردیف");
+        return;
+      }
+      d.lines.push(blankRow());
+      render();
+    } else if (a === "rDel") {
+      d.lines.splice(+t.dataset.i, 1);
+      render();
+    } else if (a === "rQty") {
+      const i = +t.dataset.i, l = d.lines[i];
+      l.qty = Math.max(1, (Number(l.qty) || 0) + Number(t.dataset.d));
+      const inp = document.querySelector('.ivr[data-i="' + i + '"] [data-r=qty]');
+      if (inp) inp.value = l.qty;
+      ivRowUpd(i);
     } else if (a === "fmQty") {
       const i = document.querySelector("[data-fm=qty]");
       d.form.qty = Math.max(1, (Number(i.value) || 0) + Number(t.dataset.d));
@@ -3721,8 +3785,12 @@ ${xr}
       if (d.form.edit >= 0) d.form = fmDef();
       render();
     } else if (a === "ivPrev") {
-      if (!d.lines.length) {
-        toast("اول کالا را \xABثبت در فاکتور\xBB کنید");
+      if (d.lines.some((l) => !!l.type !== !!l.pack)) {
+        toast("برای هر ردیف، کالا و مدل را انتخاب کنید");
+        return;
+      }
+      if (!d.lines.some((l) => l.type && l.pack)) {
+        toast("حداقل یک کالا را در اقلام انتخاب کنید");
         return;
       }
       if (!d.buyer.name.trim()) d.buyer = __spreadProps(__spreadValues({}, d.buyer), { name: "(خریدار انتخاب نشده)" });
@@ -3800,6 +3868,28 @@ ${xr}
     const el = e.target;
     if (state.tab !== "invnew" || !state.invd) return;
     const d = state.invd;
+    if (el.dataset.r) {
+      const row = el.closest(".ivr"), i = +row.dataset.i, l = d.lines[i], k = el.dataset.r;
+      const pb0 = document.getElementById("prevbox");
+      if (pb0) pb0.remove();
+      d.prevOn = false;
+      if (k === "free") l.free = el.checked;
+      else l[k] = el.value;
+      if (k === "type") {
+        if (CAT.ready && l.pack && !CAT.by[l.type + "|" + l.pack]) l.pack = "";
+        const pk = packsFor(l.type, "");
+        if (!l.pack && pk.length === 1) l.pack = pk[0].k;
+        render();
+      } else if (k === "pack" || k === "free") render();
+      else ivRowUpd(i);
+      return;
+    }
+    if (el.dataset.v === "taxon") {
+      d.taxOn = el.checked;
+      d.prevOn = false;
+      updSum();
+      return;
+    }
     if (el.dataset.fm) {
       d.form[el.dataset.fm] = el.type === "checkbox" ? el.checked : el.value;
       const pb = document.getElementById("prevbox");

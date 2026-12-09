@@ -3437,3 +3437,170 @@ body {
   flex: 1 1 140px;
   margin: 0 4px 6px;
 }
+/* ---- فرم فاکتور (۱.۳.۰) ---- */
+.ivtop,
+.ivbot {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+@media (min-width: 760px) {
+  .ivtop,
+  .ivbot {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+.ivt {
+  display: block;
+}
+.ivh {
+  display: none;
+}
+.ivr {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 10px 10px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+}
+.ivr .rn {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ivr label,
+.ivr .c-u,
+.ivr .c-a {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.ivr em {
+  display: block;
+  font-style: normal;
+  margin-bottom: 2px;
+}
+.ivr .c-t,
+.ivr .c-p {
+  grid-column: 1 / -1;
+}
+.ivr select,
+.ivr input[type=number],
+.ivr input.ltr {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  font: inherit;
+  font-size: 15px;
+}
+.ivr b.ra,
+.ivr b.ru {
+  display: block;
+  line-height: 40px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.ivr .qrow {
+  display: flex;
+  align-items: center;
+}
+.ivr .qrow input {
+  text-align: center;
+  min-width: 0;
+  flex: 1;
+}
+.ivr .fr {
+  display: block;
+  margin-top: 4px;
+}
+.ivr .rdel {
+  grid-column: 1 / -1;
+  justify-self: center;
+  color: var(--bad);
+  min-width: 90px;
+}
+.ivadd {
+  text-align: center;
+  margin: 4px 0 8px;
+}
+.ivtot {
+  text-align: center;
+}
+@media (min-width: 760px) {
+  .ivr {
+    grid-template-columns: 36px repeat(4, minmax(0, 1fr)) 40px;
+    align-items: end;
+    gap: 8px 10px;
+    padding: 10px;
+  }
+  .ivr .rn {
+    position: static;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+    text-align: center;
+  }
+  .ivr .c-t {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+  .ivr .c-p {
+    grid-column: 4 / 6;
+    grid-row: 1;
+  }
+  .ivr .c-q {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .ivr .c-u {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .ivr .c-a {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .ivr .c-b {
+    grid-column: 5;
+    grid-row: 2;
+  }
+  .ivr .rdel {
+    grid-column: 6;
+    grid-row: 1 / 3;
+    min-width: 0;
+    align-self: center;
+  }
+}
+.taxchk {
+  display: flex;
+  align-items: center;
+  margin: 8px 0;
+}
+.ivbtns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 14px 0 20px;
+}
+.ivbtns .btn,
+.btn.big {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.ivbtns .btn {
+  flex: 1 1 200px;
+  max-width: 280px;
+  height: 52px;
+  font-size: 16px;
+}
