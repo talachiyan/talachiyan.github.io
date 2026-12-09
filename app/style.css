@@ -3402,3 +3402,15 @@ body {
     font-size: 14px;
   }
 }
+
+
+/* نسخهٔ ۱٫۱: کالاها و قیمت‌ها */
+.prow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid rgba(0,0,0,.08); }
+.prow.off { opacity: .55; }
+.prow .pn { flex: 1 1 140px; min-width: 0; }
+.prow .pn b { display: block; }
+.prow .pn small { display: block; opacity: .7; }
+.prow input[data-pp] { width: 110px; flex: none; }
+.prow .pu, .prow .pu2 { font-size: 13px; }
+.prow .pbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.prnew { margin-top: 12px; padding-top: 12px; border-top: 2px dashed rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 10px; }

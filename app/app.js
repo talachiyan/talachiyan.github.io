@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.0.1";
+var APP_VERSION = "1.1.0";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -132,7 +132,7 @@ var APP_VERSION = "1.0.1";
   if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = P.forEach;
   if (!window.Promise) {
     document.addEventListener("DOMContentLoaded", function() {
-      document.body.innerHTML = '<p style="padding:24px;font:16px sans-serif;direction:rtl">\u0645\u0631\u0648\u0631\u06AF\u0631 \u0634\u0645\u0627 \u062E\u06CC\u0644\u06CC \u0642\u062F\u06CC\u0645\u06CC \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0633\u06CC\u0633\u062A\u0645\u200C\u0639\u0627\u0645\u0644 \u06CC\u0627 \u0645\u0631\u0648\u0631\u06AF\u0631 \u0631\u0627 \u0628\u0647\u200C\u0631\u0648\u0632 \u06A9\u0646\u06CC\u062F.</p>';
+      document.body.innerHTML = '<p style="padding:24px;font:16px sans-serif;direction:rtl">مرورگر شما خیلی قدیمی است. لطفاً سیستم\u200Cعامل یا مرورگر را به\u200Cروز کنید.</p>';
     });
   }
 })();
@@ -176,7 +176,7 @@ function apiErr(code, msg) {
 function api(action, data) {
   return new Promise(function(resolve, reject) {
     if (!API_URL || /PASTE_|^$/.test(API_URL)) {
-      reject(apiErr("noconfig", "\u0622\u062F\u0631\u0633 \u0633\u0631\u0648\u0631 \u062F\u0631 config.js \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647"));
+      reject(apiErr("noconfig", "آدرس سرور در config.js تنظیم نشده"));
       return;
     }
     var body = {};
@@ -192,17 +192,17 @@ function api(action, data) {
       try {
         j = JSON.parse(x.responseText);
       } catch (e) {
-        reject(apiErr("badresp", "\u067E\u0627\u0633\u062E \u0633\u0631\u0648\u0631 \u0642\u0627\u0628\u0644\u200C\u0641\u0647\u0645 \u0646\u06CC\u0633\u062A"));
+        reject(apiErr("badresp", "پاسخ سرور قابل\u200Cفهم نیست"));
         return;
       }
       if (j && j.ok) resolve(j);
       else {
         if (j && j.error === "auth" && action !== "login") authLost(j.message);
-        reject(apiErr(j && j.error || "server", j && j.message || "\u062E\u0637\u0627\u06CC \u0633\u0631\u0648\u0631"));
+        reject(apiErr(j && j.error || "server", j && j.message || "خطای سرور"));
       }
     };
     x.onerror = x.ontimeout = function() {
-      reject(apiErr("network", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F"));
+      reject(apiErr("network", "ارتباط با سرور برقرار نشد"));
     };
     x.send(JSON.stringify(body));
   });
@@ -211,7 +211,7 @@ function authLost(msg) {
   LS.removeItem("pk_auth");
   LS.removeItem("pk_cache");
   try {
-    sessionStorage.setItem("pk_msg", msg || "\u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648");
+    sessionStorage.setItem("pk_msg", msg || "دوباره وارد شو");
   } catch (e) {
   }
   location.reload();
@@ -219,7 +219,7 @@ function authLost(msg) {
 window.__can = function(p) {
   return !!(AUTH.user && AUTH.user.perms.indexOf(p) >= 0);
 };
-var COLS = ["clinics", "requests", "invoices", "settings"];
+var COLS = ["clinics", "requests", "invoices", "settings", "products"];
 var DB = { cols: {}, ver: {}, revs: {}, loaded: {}, subs: {}, dsubs: {}, q: Promise.resolve(), user: "", online: true };
 COLS.forEach(function(c) {
   DB.cols[c] = {};
@@ -332,7 +332,7 @@ function setOnline(v) {
   var el = document.getElementById("netdot");
   if (el) {
     el.className = v ? "on" : "off";
-    el.title = v ? "\u0622\u0646\u0644\u0627\u06CC\u0646" : "\u0622\u0641\u0644\u0627\u06CC\u0646 \u2014 \u0641\u0642\u0637 \u0645\u0634\u0627\u0647\u062F\u0647";
+    el.title = v ? "آنلاین" : "آفلاین — فقط مشاهده";
   }
 }
 function enqueue(fn) {
@@ -467,13 +467,13 @@ window.claude = { use: function(n) {
   return Promise.resolve(n === "db" ? DBAPI : n === "downloads" ? DLAPI : null);
 } };
 function startApp() {
-  const STATUS = { new: "\u0648\u06CC\u0632\u06CC\u062A \u0646\u0634\u062F\u0647", called: "\u062A\u0645\u0627\u0633 \u062A\u0644\u0641\u0646\u06CC", proforma: "\u067E\u06CC\u0634\u200C\u0641\u0627\u06A9\u062A\u0648\u0631 \u062F\u0627\u062F\u0647 \u0634\u062F", visited: "\u0648\u06CC\u0632\u06CC\u062A \u0634\u062F", sample: "\u0633\u0645\u067E\u0644 \u062F\u0627\u062F\u0647 \u0634\u062F", waiting: "\u0645\u0646\u062A\u0638\u0631 \u062C\u0648\u0627\u0628", ordered: "\u0633\u0641\u0627\u0631\u0634 \u062F\u0627\u062F", declined: "\u0631\u062F \u06A9\u0631\u062F" };
-  const SRC = { bot: "\u0628\u0627\u062A", web: "\u0635\u0641\u062D\u0647 QR", manual: "\u062F\u0633\u062A\u06CC" };
-  const RTYPE = { sample: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0633\u0645\u067E\u0644", consult: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u0634\u0627\u0648\u0631\u0647", visit: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0648\u06CC\u0632\u06CC\u062A", sheet: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0641\u0646\u06CC", tech: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0641\u0646\u06CC", other: "\u0633\u0627\u06CC\u0631" };
-  const PRODUCTS = ["\u0633\u06AF \u0628\u0627\u0644\u063A \u0646\u0698\u0627\u062F \u06A9\u0648\u0686\u06A9", "\u0633\u06AF \u0628\u0627\u0644\u063A \u0646\u0698\u0627\u062F \u0628\u0632\u0631\u06AF", "\u06AF\u0631\u0628\u0647 \u0628\u0627\u0644\u063A", "\u0633\u0627\u06CC\u0631"];
-  const UNITS = ["\u0639\u062F\u062F", "\u0628\u0633\u062A\u0647", "\u0633\u0637\u0644", "\u06A9\u06CC\u0633\u0647", "\u06A9\u06CC\u0644\u0648\u06AF\u0631\u0645"];
-  const KIND = { sample: "\u0646\u0645\u0648\u0646\u0647", sale: "\u0641\u0631\u0648\u0634", consign: "\u0627\u0645\u0627\u0646\u06CC", proforma: "\u067E\u06CC\u0634\u200C\u0641\u0627\u06A9\u062A\u0648\u0631", presale: "\u067E\u06CC\u0634\u200C\u0641\u0631\u0648\u0634", trial: "\u0622\u0632\u0645\u0648\u0646 \u062A\u063A\u0630\u06CC\u0647\u200C\u0627\u06CC" };
-  const JM = ["\u0641\u0631\u0648\u0631\u062F\u06CC\u0646", "\u0627\u0631\u062F\u06CC\u0628\u0647\u0634\u062A", "\u062E\u0631\u062F\u0627\u062F", "\u062A\u06CC\u0631", "\u0645\u0631\u062F\u0627\u062F", "\u0634\u0647\u0631\u06CC\u0648\u0631", "\u0645\u0647\u0631", "\u0622\u0628\u0627\u0646", "\u0622\u0630\u0631", "\u062F\u06CC", "\u0628\u0647\u0645\u0646", "\u0627\u0633\u0641\u0646\u062F"];
+  const STATUS = { new: "ویزیت نشده", called: "تماس تلفنی", proforma: "پیش\u200Cفاکتور داده شد", visited: "ویزیت شد", sample: "سمپل داده شد", waiting: "منتظر جواب", ordered: "سفارش داد", declined: "رد کرد" };
+  const SRC = { bot: "بات", web: "صفحه QR", manual: "دستی" };
+  const RTYPE = { sample: "درخواست سمپل", consult: "درخواست مشاوره", visit: "درخواست ویزیت", sheet: "درخواست فنی", tech: "درخواست فنی", other: "سایر" };
+  const PRODUCTS = ["سگ بالغ نژاد کوچک", "سگ بالغ نژاد بزرگ", "گربه بالغ", "سایر"];
+  const UNITS = ["عدد", "بسته", "سطل", "کیسه", "کیلوگرم"];
+  const KIND = { sample: "نمونه", sale: "فروش", consign: "امانی", proforma: "پیش\u200Cفاکتور", presale: "پیش\u200Cفروش", trial: "آزمون تغذیه\u200Cای" };
+  const JM = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
   const state = { dform: {}, fuF: {}, fuOpen: "", tab: "home", cat: "", pq: "", seg: "all", filter: "all", district: "all", q: "", clinics: [], requests: [], loaded: false, open: /* @__PURE__ */ new Set(), sub: /* @__PURE__ */ new Set(), addDel: /* @__PURE__ */ new Set(), mini: /* @__PURE__ */ new Set(), rm: "", grp: { new: false, vis: true }, showForm: null };
   let db = null, dl = null;
   function g2j(gy, gm, gd) {
@@ -520,7 +520,7 @@ function startApp() {
     const d = /* @__PURE__ */ new Date();
     return toISO(d.getFullYear(), d.getMonth() + 1, d.getDate());
   };
-  const faNum = (n) => String(n).replace(/\d/g, (d) => "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9"[d]);
+  const faNum = (n) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
   const fa = (iso) => {
     if (!iso) return "";
     const [y, m, d] = iso.split("-").map(Number);
@@ -541,9 +541,9 @@ function startApp() {
     }
     const ys = [cur - 1, cur, cur + 1, cur + 2];
     if (jy && !ys.includes(jy)) ys.push(jy);
-    return `<div class="jp" data-save="${save2}"><select data-jp aria-label="\u0631\u0648\u0632" class="${jd ? "filled" : ""}"><option value="">\u0631\u0648\u0632</option>${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}"${d === jd ? " selected" : ""}>${faNum(d)}</option>`).join("")}</select>
-  <select data-jp aria-label="\u0645\u0627\u0647" class="${jm ? "filled" : ""}"><option value="">\u0645\u0627\u0647</option>${JM.map((n, i) => `<option value="${i + 1}"${i + 1 === jm ? " selected" : ""}>${n}</option>`).join("")}</select>
-  <select data-jp aria-label="\u0633\u0627\u0644" class="${jy ? "filled" : ""}"><option value="">\u0633\u0627\u0644</option>${ys.sort().map((y) => `<option value="${y}"${y === jy ? " selected" : ""}>${faNum(y)}</option>`).join("")}</select></div>`;
+    return `<div class="jp" data-save="${save2}"><select data-jp aria-label="روز" class="${jd ? "filled" : ""}"><option value="">روز</option>${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}"${d === jd ? " selected" : ""}>${faNum(d)}</option>`).join("")}</select>
+  <select data-jp aria-label="ماه" class="${jm ? "filled" : ""}"><option value="">ماه</option>${JM.map((n, i) => `<option value="${i + 1}"${i + 1 === jm ? " selected" : ""}>${n}</option>`).join("")}</select>
+  <select data-jp aria-label="سال" class="${jy ? "filled" : ""}"><option value="">سال</option>${ys.sort().map((y) => `<option value="${y}"${y === jy ? " selected" : ""}>${faNum(y)}</option>`).join("")}</select></div>`;
   }
   function readJ(g) {
     const v = [...g.querySelectorAll("select")].map((s) => s.value);
@@ -569,13 +569,13 @@ function startApp() {
   function distNum(s) {
     const m = String(s || "").match(/[۱-۴1-4]/);
     if (!m) return "?";
-    const i = "\u06F1\u06F2\u06F3\u06F4".indexOf(m[0]);
+    const i = "۱۲۳۴".indexOf(m[0]);
     return i >= 0 ? String(i + 1) : m[0];
   }
   const visited = (c) => !["new", "called"].includes(c.status || "new");
   const isDue = (c) => c.followUp && c.followUp <= today() && c.status !== "ordered" && c.status !== "declined";
   const dels = (c) => Array.isArray(c.deliveries) ? c.deliveries : [];
-  const fmt = (n) => faNum(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u066C"));
+  const fmt = (n) => faNum(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "٬"));
   const addTo = (iso, n) => {
     const [y, m, d] = iso.split("-").map(Number);
     const x = new Date(y, m - 1, d + n);
@@ -633,34 +633,34 @@ function startApp() {
     const nd = all.reduce((n, c2) => n + dels(c2).length, 0), ord = all.filter((c2) => c2.status === "ordered").length, wait = all.filter((c2) => c2.status === "waiting").length, fresh = all.length - vis;
     const mt = moneyTasks(), mtn = mt.over.length + mt.cons.filter((x) => x.d.due <= today()).length + mt.chk.filter((x) => x.cd <= today()).length;
     const CATS = {
-      follow: { t: "\u067E\u06CC\u06AF\u06CC\u0631\u06CC", s: "\u067E\u06CC\u06AF\u06CC\u0631\u06CC", sub: due + mtn ? `${faNum(due + mtn)} \u06A9\u0627\u0631 \u0628\u0631\u0627\u06CC \u0627\u0645\u0631\u0648\u0632` : "\u0648\u06CC\u0632\u06CC\u062A \u0648 \u067E\u06CC\u06AF\u06CC\u0631\u06CC", acts: [
-        { l: "\u06A9\u0627\u0631\u0647\u0627\u06CC \u0627\u0645\u0631\u0648\u0632", d: "\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u06A9\u0644\u06CC\u0646\u06CC\u06A9\u060C \u067E\u0648\u0644\u060C \u0627\u0645\u0627\u0646\u06CC \u0648 \u0633\u0631\u06A9\u0634\u06CC", go: "today", n: due + mtn }
+      follow: { t: "پیگیری", s: "پیگیری", sub: due + mtn ? `${faNum(due + mtn)} کار برای امروز` : "ویزیت و پیگیری", acts: [
+        { l: "کارهای امروز", d: "پیگیری کلینیک، پول، امانی و سرکشی", go: "today", n: due + mtn }
       ] },
-      sale: { t: "\u062B\u0628\u062A", s: "\u062B\u0628\u062A", sub: `${faNum(nd)} \u062A\u062D\u0648\u06CC\u0644 \u062B\u0628\u062A\u200C\u0634\u062F\u0647`, acts: [
-        { l: "\u062B\u0628\u062A \u062A\u062D\u0648\u06CC\u0644 \u0648 \u067E\u06CC\u06AF\u06CC\u0631\u06CC", d: "\u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0631\u06A9\u0632\u060C \u0633\u067E\u0633 \u062A\u062D\u0648\u06CC\u0644\u060C \u067E\u0631\u062F\u0627\u062E\u062A\u060C \u0633\u0631\u06A9\u0634\u06CC \u0648 \u062A\u0627\u0631\u06CC\u062E\u200C\u0647\u0627", go: "order" },
-        { l: "\u0641\u0627\u06A9\u062A\u0648\u0631 \u0648 \u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644", d: "\u0633\u0627\u062E\u062A \u0641\u0627\u06A9\u062A\u0648\u0631 \u0631\u0633\u0645\u06CC \u06CC\u0627 \u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644 \u0648 PDF", go: "inv" },
-        { l: "\u067E\u0648\u0644 \u0648 \u0633\u0631\u06A9\u0634\u06CC", d: "\u0633\u0631\u0631\u0633\u06CC\u062F \u067E\u0648\u0644\u060C \u0627\u0645\u0627\u0646\u06CC\u200C\u0647\u0627 \u0648 \u0633\u0631\u06A9\u0634\u06CC \u0627\u0632 \u0645\u062D\u0635\u0648\u0644", go: "money", n: mtn }
+      sale: { t: "ثبت", s: "ثبت", sub: `${faNum(nd)} تحویل ثبت\u200Cشده`, acts: [
+        { l: "ثبت تحویل و پیگیری", d: "انتخاب مرکز، سپس تحویل، پرداخت، سرکشی و تاریخ\u200Cها", go: "order" },
+        { l: "فاکتور و فرم تحویل", d: "ساخت فاکتور رسمی یا فرم تحویل و PDF", go: "inv" },
+        { l: "پول و سرکشی", d: "سررسید پول، امانی\u200Cها و سرکشی از محصول", go: "money", n: mtn }
       ] },
-      clin: { t: "\u0645\u0631\u0627\u06A9\u0632", sub: `${faNum(all.length)} \u0645\u0631\u06A9\u0632`, acts: [
-        { l: "\u0645\u0631\u0627\u06A9\u0632 \u062B\u0628\u062A\u200C\u0634\u062F\u0647", d: "\u0647\u0645\u0647\u060C \u0648\u06CC\u0632\u06CC\u062A\u200C\u0634\u062F\u0647 \u0648 \u0648\u06CC\u0632\u06CC\u062A\u200C\u0646\u0634\u062F\u0647", go: "clinics" },
-        { l: "\u062B\u0628\u062A \u0645\u0631\u06A9\u0632 \u062C\u062F\u06CC\u062F", d: "\u0627\u0641\u0632\u0648\u062F\u0646 \u06A9\u0644\u06CC\u0646\u06CC\u06A9 \u06CC\u0627 \u0628\u06CC\u0645\u0627\u0631\u0633\u062A\u0627\u0646", go: "clinics|all|all|clinic" }
+      clin: { t: "مراکز", sub: `${faNum(all.length)} مرکز`, acts: [
+        { l: "مراکز ثبت\u200Cشده", d: "همه، ویزیت\u200Cشده و ویزیت\u200Cنشده", go: "clinics" },
+        { l: "ثبت مرکز جدید", d: "افزودن کلینیک یا بیمارستان", go: "clinics|all|all|clinic" }
       ] },
-      req: { t: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627", sub: openReq ? `${faNum(openReq)} \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0628\u0627\u0632` : "\u0633\u0645\u067E\u0644 \u0648 \u0648\u06CC\u0632\u06CC\u062A", acts: [
-        { l: "\u0635\u0646\u062F\u0648\u0642 \u062F\u0631\u062E\u0648\u0627\u0633\u062A", d: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0633\u0645\u067E\u0644\u060C \u0648\u06CC\u0632\u06CC\u062A \u0648 \u0628\u0631\u06AF\u0647", go: "requests", n: openReq },
-        { l: "+ \u062B\u0628\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A", d: "\u062B\u0628\u062A \u062F\u0633\u062A\u06CC \u062A\u0644\u0641\u0646\u06CC \u06CC\u0627 \u062D\u0636\u0648\u0631\u06CC", go: "requests|all|all|req" }
+      req: { t: "درخواست\u200Cها", sub: openReq ? `${faNum(openReq)} درخواست باز` : "سمپل و ویزیت", acts: [
+        { l: "صندوق درخواست", d: "درخواست\u200Cهای سمپل، ویزیت و برگه", go: "requests", n: openReq },
+        { l: "+ ثبت درخواست", d: "ثبت دستی تلفنی یا حضوری", go: "requests|all|all|req" }
       ] }
     };
-    const top = `<div class="progress"><div class="ptext"><span><b>${faNum(vis)}</b> \u0648\u06CC\u0632\u06CC\u062A\u200C\u0634\u062F\u0647 \u0627\u0632 ${faNum(all.length)} \u0645\u0631\u06A9\u0632</span><span>${faNum(pct)}\u066A</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
-    const kp = `<div class="kpis"><div class="kpi"><b>${faNum(fresh)}</b><span>\u0648\u06CC\u0632\u06CC\u062A\u200C\u0646\u0634\u062F\u0647</span></div><div class="kpi"><b>${faNum(nd)}</b><span>\u062A\u062D\u0648\u06CC\u0644</span></div><div class="kpi"><b>${faNum(ord)}</b><span>\u0633\u0641\u0627\u0631\u0634</span></div></div>`;
+    const top = `<div class="progress"><div class="ptext"><span><b>${faNum(vis)}</b> ویزیت\u200Cشده از ${faNum(all.length)} مرکز</span><span>${faNum(pct)}٪</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    const kp = `<div class="kpis"><div class="kpi"><b>${faNum(fresh)}</b><span>ویزیت\u200Cنشده</span></div><div class="kpi"><b>${faNum(nd)}</b><span>تحویل</span></div><div class="kpi"><b>${faNum(ord)}</b><span>سفارش</span></div></div>`;
     let h = "";
     const c = CATS[state.cat];
-    if (!state.loaded) h += '<div class="hint">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</div>';
+    if (!state.loaded) h += '<div class="hint">در حال بارگذاری…</div>';
     else if (!c) h += "";
-    else h += `<div class="panel"><button class="btn small" data-act="catBack" style="justify-self:start">\u2039 \u0628\u0631\u06AF\u0634\u062A</button><h2>${c.t} <small style="font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:6px">${c.sub}</small></h2>${c.acts.map((a) => `<button class="actbtn" ${a.go ? `data-go="${a.go}"` : `data-act="${a.act}"`}><span>${a.l}<small>${a.d}</small></span>${a.n ? `<span class="bdg${a.soft ? " soft" : ""}">${faNum(a.n)}</span>` : ""}</button>`).join("")}</div>`;
+    else h += `<div class="panel"><button class="btn small" data-act="catBack" style="justify-self:start">‹ برگشت</button><h2>${c.t} <small style="font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:6px">${c.sub}</small></h2>${c.acts.map((a) => `<button class="actbtn" ${a.go ? `data-go="${a.go}"` : `data-act="${a.act}"`}><span>${a.l}<small>${a.d}</small></span>${a.n ? `<span class="bdg${a.soft ? " soft" : ""}">${faNum(a.n)}</span>` : ""}</button>`).join("")}</div>`;
     if (state.loaded && !state.cat) h += homeExtras();
     return h;
   }
-  const QUOTES = ["\u0647\u0631 \u0648\u06CC\u0632\u06CC\u062A \u06CC\u06A9 \u0642\u062F\u0645 \u0627\u0633\u062A\u061B \u0627\u0645\u0631\u0648\u0632 \u06CC\u06A9 \u0642\u062F\u0645 \u062F\u06CC\u06AF\u0631 \u0628\u0631\u062F\u0627\u0631.", "\u0628\u0631\u0646\u062F \u062E\u0648\u0628 \u0631\u0627 \u0627\u0639\u062A\u0645\u0627\u062F \u0645\u06CC\u200C\u0633\u0627\u0632\u062F\u060C \u0648 \u0627\u0639\u062A\u0645\u0627\u062F \u0631\u0627 \u062F\u06CC\u062F\u0627\u0631\u0647\u0627\u06CC \u067E\u0634\u062A\u200C\u0633\u0631\u0647\u0645.", "\u0633\u0645\u067E\u0644\u06CC \u06A9\u0647 \u0627\u0645\u0631\u0648\u0632 \u0645\u06CC\u200C\u062F\u0647\u06CC\u060C \u0633\u0641\u0627\u0631\u0634 \u0641\u0631\u062F\u0627 \u0627\u0633\u062A.", "\u06CC\u06A9 \xAB\u0646\u0647\xBB \u0627\u0645\u0631\u0648\u0632\u060C \u06CC\u06A9 \xAB\u0628\u0644\u0647\xBB \u062F\u0631 \u0648\u06CC\u0632\u06CC\u062A \u0628\u0639\u062F\u06CC \u0627\u0633\u062A.", "\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0645\u062F\u0627\u0648\u0645\u060C \u0641\u0631\u0648\u0634 \u0631\u0627 \u0627\u0632 \u0634\u0627\u0646\u0633 \u0628\u06CC\u0631\u0648\u0646 \u0645\u06CC\u200C\u0622\u0648\u0631\u062F.", "\u06A9\u06CC\u0641\u06CC\u062A \u0631\u0627 \u0628\u0647 \u062F\u0627\u0645\u067E\u0632\u0634\u06A9 \u0646\u0634\u0627\u0646 \u0628\u062F\u0647\u060C \u0628\u0642\u06CC\u0647\u200C\u06CC \u0631\u0627\u0647 \u0631\u0627 \u062E\u0648\u062F\u0634 \u0645\u06CC\u200C\u0631\u0648\u062F.", "\u06A9\u0648\u0686\u06A9 \u0634\u0631\u0648\u0639 \u06A9\u0646\u060C \u067E\u06CC\u0648\u0633\u062A\u0647 \u0627\u062F\u0627\u0645\u0647 \u0628\u062F\u0647\u061B \u0646\u0627\u0631\u0646\u06CC\u0627 \u062C\u0627 \u0645\u06CC\u200C\u0627\u0641\u062A\u062F.", "\u0647\u0631 \u06A9\u0644\u06CC\u0646\u06CC\u06A9\u06CC \u06A9\u0647 \u0648\u06CC\u0632\u06CC\u062A \u0645\u06CC\u200C\u0634\u0648\u062F\u060C \u06CC\u06A9 \u0645\u0633\u06CC\u0631 \u062A\u0627\u0632\u0647 \u0628\u0631\u0627\u06CC \u0646\u0627\u0631\u0646\u06CC\u0627 \u0628\u0627\u0632 \u0645\u06CC\u200C\u06A9\u0646\u062F."];
+  const QUOTES = ["هر ویزیت یک قدم است؛ امروز یک قدم دیگر بردار.", "برند خوب را اعتماد می\u200Cسازد، و اعتماد را دیدارهای پشت\u200Cسرهم.", "سمپلی که امروز می\u200Cدهی، سفارش فردا است.", "یک \xABنه\xBB امروز، یک \xABبله\xBB در ویزیت بعدی است.", "پیگیری مداوم، فروش را از شانس بیرون می\u200Cآورد.", "کیفیت را به دامپزشک نشان بده، بقیه\u200Cی راه را خودش می\u200Cرود.", "کوچک شروع کن، پیوسته ادامه بده؛ نارنیا جا می\u200Cافتد.", "هر کلینیکی که ویزیت می\u200Cشود، یک مسیر تازه برای نارنیا باز می\u200Cکند."];
   function salesCard() {
     let cash = 0, term = 0, cons = 0, pend = 0, pm = { cash: 0, check: 0, card: 0, unk: 0 }, recv = 0;
     const by = { cash: {}, term: {}, cons: {}, pend: {}, pcash: {}, pcheck: {}, pcard: {}, punk: {}, left: {} }, add = (k, c, v) => {
@@ -711,15 +711,15 @@ function startApp() {
       const m = by[so], ids = Object.keys(m).sort((a, b) => m[b] - m[a]);
       return `<div class="slist">${ids.length ? ids.map((id) => {
         const c = getC(id);
-        return `<div class="srow"><span>${esc(c ? c.name : "")}</span><b>${fmt(m[id])} \u062A\u0648\u0645\u0627\u0646</b></div>`;
-      }).join("") : '<div class="empty" style="padding:8px">\u0645\u0648\u0631\u062F\u06CC \u0646\u06CC\u0633\u062A.</div>'}</div>`;
+        return `<div class="srow"><span>${esc(c ? c.name : "")}</span><b>${fmt(m[id])} تومان</b></div>`;
+      }).join("") : '<div class="empty" style="padding:8px">موردی نیست.</div>'}</div>`;
     };
     const g1 = ["cash", "term", "cons", "pend"], g2 = ["pcash", "pcheck", "pcard", "punk"], g3 = ["left", "pend"];
-    return `<div class="xcard"><h2>\u0645\u062C\u0645\u0648\u0639 \u0641\u0631\u0648\u0634</h2><div class="sumbig">${fmt(tot)} <small style="font-size:13px;font-weight:400;color:var(--muted)">\u062A\u0648\u0645\u0627\u0646</small></div>
-  <div class="sumgrid">${cell("\u0641\u0631\u0648\u0634 \u0646\u0642\u062F\u06CC", cash, "cash")}${cell("\u0641\u0631\u0648\u0634 \u0686\u06A9\u06CC", term, "term")}${cell("\u0627\u0645\u0627\u0646\u06CC \u062A\u0633\u0648\u06CC\u0647\u200C\u0634\u062F\u0647", cons, "cons")}${cell("\u0627\u0645\u0627\u0646\u06CC \u062F\u0631 \u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0633\u0648\u06CC\u0647", pend, "pend")}</div>${list(g1)}
-  <h3 class="xh" style="margin-top:10px">\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC: ${fmt(recv)} \u062A\u0648\u0645\u0627\u0646</h3>
-  <div class="sumgrid">${cell("\u0646\u0642\u062F", pm.cash, "pcash")}${cell("\u0686\u06A9", pm.check, "pcheck")}${cell("\u06A9\u0627\u0631\u062A \u06CC\u0627 \u062D\u0648\u0627\u0644\u0647", pm.card, "pcard")}${cell("\u0628\u062F\u0648\u0646 \u0631\u0648\u0634 \u062B\u0628\u062A\u200C\u0634\u062F\u0647", pm.unk, "punk")}</div>${list(g2)}
-  <div class="sumgrid">${cell("\u0645\u0627\u0646\u062F\u0647\u200C\u06CC \u0637\u0644\u0628", left, "left")}${cell("\u062C\u0645\u0639 \u0627\u0645\u0627\u0646\u06CC \u062F\u0631 \u062F\u0633\u062A \u0645\u0631\u0627\u06A9\u0632", pend, "pend")}</div>${list(["left"])}</div>`;
+    return `<div class="xcard"><h2>مجموع فروش</h2><div class="sumbig">${fmt(tot)} <small style="font-size:13px;font-weight:400;color:var(--muted)">تومان</small></div>
+  <div class="sumgrid">${cell("فروش نقدی", cash, "cash")}${cell("فروش چکی", term, "term")}${cell("امانی تسویه\u200Cشده", cons, "cons")}${cell("امانی در انتظار تسویه", pend, "pend")}</div>${list(g1)}
+  <h3 class="xh" style="margin-top:10px">دریافتی: ${fmt(recv)} تومان</h3>
+  <div class="sumgrid">${cell("نقد", pm.cash, "pcash")}${cell("چک", pm.check, "pcheck")}${cell("کارت یا حواله", pm.card, "pcard")}${cell("بدون روش ثبت\u200Cشده", pm.unk, "punk")}</div>${list(g2)}
+  <div class="sumgrid">${cell("مانده\u200Cی طلب", left, "left")}${cell("جمع امانی در دست مراکز", pend, "pend")}</div>${list(["left"])}</div>`;
   }
   function homeExtras() {
     const all = state.clinics, t = today();
@@ -777,16 +777,16 @@ function startApp() {
       }
       const e = pts[pts.length - 1], area = d + ` L${e[0]},${T + ih} L${pts[0][0]},${T + ih} Z`, ticks = [];
       for (let v = 0; v <= ymax + 1e-9; v += step) ticks.push(v);
-      const tl = (v) => money ? v ? faNum(+(v / 1e6).toFixed(1)) + "\u0645" : "\u06F0" : faNum(v);
-      const tot = ser[Math.max(0, lastD - 1)] || 0, big = money ? fmt(tot) + ' <small style="font-size:12px;font-weight:400;color:var(--muted)">\u062A\u0648\u0645\u0627\u0646</small>' : faNum(tot);
-      return `<div class="xcard"><h2>${title}</h2><div class="big"><b>${big}</b><span>${money ? "\u0641\u0631\u0648\u0634 \u0627\u06CC\u0646 \u0645\u0627\u0647" : "\u0645\u0631\u06A9\u0632 \u0648\u06CC\u0632\u06CC\u062A\u200C\u0634\u062F\u0647 \u062F\u0631 \u0627\u06CC\u0646 \u0645\u0627\u0647"}</span></div><svg class="ln" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><defs><linearGradient id="${id}A" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59a2b" stop-opacity=".45"/><stop offset="1" stop-color="#f59a2b" stop-opacity="0"/></linearGradient></defs>${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8dfd2" stroke-width="1" ${v ? 'stroke-dasharray="3 4"' : ""}/><text x="${W - R + 6}" y="${Y(v) + 3}">${tl(v)}</text>`).join("")}<path d="${area}" fill="url(#${id}A)"/><path d="${d}" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="9" fill="#e8590c" opacity=".18"/><circle cx="${e[0]}" cy="${e[1]}" r="5" fill="#e8590c" stroke="#fff" stroke-width="2"/>${[1, Math.ceil(nd / 2), nd].map((i) => `<text class="xl" x="${X(i - 1)}" y="${H - 6}" text-anchor="middle">${faNum(i)}</text>`).join("")}</svg></div>`;
+      const tl = (v) => money ? v ? faNum(+(v / 1e6).toFixed(1)) + "م" : "۰" : faNum(v);
+      const tot = ser[Math.max(0, lastD - 1)] || 0, big = money ? fmt(tot) + ' <small style="font-size:12px;font-weight:400;color:var(--muted)">تومان</small>' : faNum(tot);
+      return `<div class="xcard"><h2>${title}</h2><div class="big"><b>${big}</b><span>${money ? "فروش این ماه" : "مرکز ویزیت\u200Cشده در این ماه"}</span></div><svg class="ln" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><defs><linearGradient id="${id}A" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59a2b" stop-opacity=".45"/><stop offset="1" stop-color="#f59a2b" stop-opacity="0"/></linearGradient></defs>${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8dfd2" stroke-width="1" ${v ? 'stroke-dasharray="3 4"' : ""}/><text x="${W - R + 6}" y="${Y(v) + 3}">${tl(v)}</text>`).join("")}<path d="${area}" fill="url(#${id}A)"/><path d="${d}" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="9" fill="#e8590c" opacity=".18"/><circle cx="${e[0]}" cy="${e[1]}" r="5" fill="#e8590c" stroke="#fff" stroke-width="2"/>${[1, Math.ceil(nd / 2), nd].map((i) => `<text class="xl" x="${X(i - 1)}" y="${H - 6}" text-anchor="middle">${faNum(i)}</text>`).join("")}</svg></div>`;
     };
-    h += `<div class="trnav"><button class="btn small" data-act="trNav" data-n="1" aria-label="\u0645\u0627\u0647 \u0628\u0639\u062F">\u2039</button><b>${JM[M.jm - 1]} ${faNum(M.jy)}</b><button class="btn small" data-act="trNav" data-n="-1" aria-label="\u0645\u0627\u0647 \u0642\u0628\u0644">\u203A</button></div>`;
-    h += chart("cv", "\u0631\u0648\u0646\u062F \u0648\u06CC\u0632\u06CC\u062A\u200C\u0647\u0627", cv, false) + chart("cs", "\u0631\u0648\u0646\u062F \u0641\u0631\u0648\u0634", cs, true);
+    h += `<div class="trnav"><button class="btn small" data-act="trNav" data-n="1" aria-label="ماه بعد">‹</button><b>${JM[M.jm - 1]} ${faNum(M.jy)}</b><button class="btn small" data-act="trNav" data-n="-1" aria-label="ماه قبل">›</button></div>`;
+    h += chart("cv", "روند ویزیت\u200Cها", cv, false) + chart("cs", "روند فروش", cs, true);
     h += salesCard();
     return h;
   }
-  const ORD_TYPES = [["consign", "\u0627\u0645\u0627\u0646\u06CC"], ["cash", "\u0641\u0631\u0648\u0634 \u0646\u0642\u062F\u06CC"], ["check", "\u0641\u0631\u0648\u0634 \u0686\u06A9\u06CC"], ["presale", "\u067E\u06CC\u0634\u200C\u0641\u0631\u0648\u0634"], ["proforma", "\u067E\u06CC\u0634\u200C\u0641\u0627\u06A9\u062A\u0648\u0631"], ["sample", "\u0646\u0645\u0648\u0646\u0647"]];
+  const ORD_TYPES = [["consign", "امانی"], ["cash", "فروش نقدی"], ["check", "فروش چکی"], ["presale", "پیش\u200Cفروش"], ["proforma", "پیش\u200Cفاکتور"], ["sample", "نمونه"]];
   const isPF = (k) => k === "proforma" || k === "presale";
   function curType(G) {
     const d = G.d0;
@@ -794,7 +794,7 @@ function startApp() {
   }
   function kindLabel(G) {
     const k = G.d0.kind;
-    return k === "sale" ? G.d0.pay === "check" ? "\u0641\u0631\u0648\u0634 \u0686\u06A9\u06CC" : "\u0641\u0631\u0648\u0634 \u0646\u0642\u062F\u06CC" : k === "proforma" && G.d0.pre ? "\u067E\u06CC\u0634\u200C\u0641\u0631\u0648\u0634" : KIND[k] || "";
+    return k === "sale" ? G.d0.pay === "check" ? "فروش چکی" : "فروش نقدی" : k === "proforma" && G.d0.pre ? "پیش\u200Cفروش" : KIND[k] || "";
   }
   function kindPill(G) {
     const k = G.d0.kind;
@@ -805,13 +805,29 @@ function startApp() {
     state.clinics.forEach((c) => groupsOf(c).forEach((G) => o.push({ c, G })));
     return o.sort((a, b) => String(b.G.d0.date).localeCompare(String(a.G.d0.date)));
   }
-  const newOrd = () => ({ open: false, cid: "", type: "consign", lines: [0, 1, 2, 3].map(() => ({ ti: 0, pi: 1, qty: "", price: null })), days: 0, off: 0, other: false });
+  const newOrd = () => {
+    const first = ordProd()[0] || [0, 1];
+    return { open: false, cid: "", type: "consign", lines: [0, 1, 2, 3].map(() => ({ ti: first[0], pi: first[1], qty: "", price: null })), days: 0, off: 0, other: false };
+  };
   const ordRowPrice = (l) => l.price !== null && l.price !== void 0 && l.price !== "" ? Number(l.price) : dlPrice(l.ti, l.pi);
-  const ORD_PROD = [[0, 1, "\u06AF\u0631\u0628\u0647 \xB7 \u0633\u0637\u0644 \u06F2 \u06A9\u06CC\u0644\u0648\u06CC\u06CC"], [0, 2, "\u06AF\u0631\u0628\u0647 \xB7 \u06A9\u06CC\u0633\u0647 \u06F1\u06F0 \u06A9\u06CC\u0644\u0648\u06CC\u06CC"], [2, 0, "\u0633\u06AF \u06A9\u0648\u0686\u06A9 \xB7 \u0633\u0637\u0644 \u06F3 \u06A9\u06CC\u0644\u0648\u06CC\u06CC"], [3, 0, "\u0633\u06AF \u0628\u0632\u0631\u06AF \xB7 \u0633\u0637\u0644 \u06F3 \u06A9\u06CC\u0644\u0648\u06CC\u06CC"]];
-  const SH = ["\u06AF\u0631\u0628\u0647 \u0628\u0627\u0644\u063A", "\u06AF\u0631\u0628\u0647 \u06A9\u06CC\u062A\u0646", "\u0633\u06AF \u06A9\u0648\u0686\u06A9", "\u0633\u06AF \u0628\u0632\u0631\u06AF"];
+  // دکمه‌های سریع فرم سفارش: از کالاهای فعال فهرست ساخته می‌شود
+  function ordProd() {
+    const out = [];
+    DT.forEach((t, ti) => DP.forEach((p, pi) => {
+      const sk = CAT.by[t[0] + "|" + p.ik];
+      if (sk && sk.active !== false) out.push([ti, pi, t[1] + " · " + p.n]);
+    }));
+    if (!out.length) [[0, 1], [0, 2], [2, 0], [3, 0]].forEach(([ti, pi]) => { if (DT[ti] && DP[pi]) out.push([ti, pi, DT[ti][1] + " · " + DP[pi].n]); });
+    return out;
+  }
+  const SH = ["گربه بالغ", "گربه کیتن", "سگ کوچک", "سگ بزرگ"];
   function ordPacks(ti) {
-    const c = DT[ti][0].startsWith("cat");
-    return DP.map((p, i) => i).filter((i) => c ? DP[i].k !== "b3" : DP[i].k !== "b2");
+    const t = DT[ti];
+    if (!t) return [];
+    return DP.map((p, i) => i).filter((i) => {
+      const sk = CAT.by[t[0] + "|" + DP[i].ik];
+      return CAT.ready ? !!sk && sk.active !== false : true;
+    });
   }
   function ordTotals() {
     const o = state.ord;
@@ -826,74 +842,73 @@ function startApp() {
   }
   function ordTotHtml() {
     const o = state.ord, t = ordTotals();
-    return `<span>${faNum(t.q)} \u0639\u062F\u062F \xB7 ${kgTxt(t.kg)} \u06A9\u06CC\u0644\u0648</span>${o.type !== "sample" ? `<b>${fmt(t.a)} \u062A\u0648\u0645\u0627\u0646</b>` : ""}`;
+    return `<span>${faNum(t.q)} عدد \xB7 ${kgTxt(t.kg)} کیلو</span>${o.type !== "sample" ? `<b>${fmt(t.a)} تومان</b>` : ""}`;
   }
   function ordForm() {
     const o = state.ord, cs = state.clinics.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), priced = o.type !== "sample";
-    const opts = ORD_PROD.map(([ti, pi, t]) => [ti, pi, t]);
+    const opts = ordProd();
     const rows = o.lines.map((l, i) => {
       const n = Number(l.qty) || 0;
-      return `<div class="irow${i % 2 ? " alt" : ""}"><span class="irn">${faNum(i + 1)}</span><select data-or="tp" data-i="${i}" aria-label="\u06A9\u0627\u0644\u0627">${opts.map(([ti, pi, t]) => `<option value="${ti}:${pi}"${l.ti === ti && l.pi === pi ? " selected" : ""}>${t}</option>`).join("")}</select><input data-or="qty" data-i="${i}" type="number" min="0" inputmode="numeric" placeholder="\u062A\u0639\u062F\u0627\u062F" value="${esc(l.qty)}" aria-label="\u062A\u0639\u062F\u0627\u062F">${o.lines.length > 1 ? `<button class="ix" data-act="ordDel" data-i="${i}" aria-label="\u062D\u0630\u0641 \u0631\u062F\u06CC\u0641">\u2715</button>` : "<span></span>"}</div>`;
+      return `<div class="irow${i % 2 ? " alt" : ""}"><span class="irn">${faNum(i + 1)}</span><select data-or="tp" data-i="${i}" aria-label="کالا">${opts.map(([ti, pi, t]) => `<option value="${ti}:${pi}"${l.ti === ti && l.pi === pi ? " selected" : ""}>${t}</option>`).join("")}</select><input data-or="qty" data-i="${i}" type="number" min="0" inputmode="numeric" placeholder="تعداد" value="${esc(l.qty)}" aria-label="تعداد">${o.lines.length > 1 ? `<button class="ix" data-act="ordDel" data-i="${i}" aria-label="حذف ردیف">✕</button>` : "<span></span>"}</div>`;
     }).join("");
-    const dayOpts = o.type === "consign" ? [[0, "\u0628\u0639\u062F \u0627\u0632 \u0641\u0631\u0648\u0634"], [30, "\u06F3\u06F0 \u0631\u0648\u0632"], [60, "\u06F6\u06F0 \u0631\u0648\u0632"]] : o.type === "check" ? [[30, "\u06F3\u06F0 \u0631\u0648\u0632\u0647"], [60, "\u06F6\u06F0 \u0631\u0648\u0632\u0647"], [0, "\u0628\u062F\u0648\u0646 \u0645\u0648\u0639\u062F"]] : null;
-    return `<div class="ordform"><div class="ofh"><b>\u0633\u0641\u0627\u0631\u0634 \u062C\u062F\u06CC\u062F</b><button class="btn small" data-act="ordClose">\u0628\u0633\u062A\u0646</button></div>
-  <div class="ofgrid"><label>\u0645\u0631\u06A9\u0632<select data-or="cid"><option value="">\u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0631\u06A9\u0632 \u0627\u0632 \u0644\u06CC\u0633\u062A\u2026</option>${cs.map((c) => `<option value="${esc(c.id)}"${o.cid === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
-  <label>\u0646\u0648\u0639 \u0633\u0641\u0627\u0631\u0634<select data-or="type">${ORD_TYPES.map(([k, l]) => `<option value="${k}"${o.type === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
-  <div class="itab"><div class="invh"><span>\u06A9\u0627\u0644\u0627</span><span>\u062A\u0639\u062F\u0627\u062F</span></div>${rows}<button class="addrow" data-act="ordAdd">+ \u0631\u062F\u06CC\u0641 \u062C\u062F\u06CC\u062F</button><div class="invt" id="ordtot">${ordTotHtml()}</div></div>
-  ${dayOpts ? `<div class="fld"><div class="lh"><span>${o.type === "consign" ? "\u062A\u0633\u0648\u06CC\u0647" : "\u0645\u0647\u0644\u062A \u0686\u06A9"}</span></div><div class="chips">${dayOpts.map(([n, l]) => `<button type="button" class="chip2" data-act="ordDays" data-n="${n}" aria-pressed="${o.days === n}">${l}</button>`).join("")}</div></div>` : ""}
-  <div class="fld"><div class="lh"><span>\u062A\u0627\u0631\u06CC\u062E</span></div><div class="chips">${[[0, "\u0627\u0645\u0631\u0648\u0632"], [-1, "\u062F\u06CC\u0631\u0648\u0632"], [-2, "\u06F2 \u0631\u0648\u0632 \u067E\u06CC\u0634"]].map(([n, l]) => `<button type="button" class="chip2" data-act="ordOff" data-n="${n}" aria-pressed="${!o.other && o.off === n}">${l}</button>`).join("")}<button type="button" class="chip2" data-act="ordOther" aria-pressed="${o.other}">\u062A\u0627\u0631\u06CC\u062E \u062F\u06CC\u06AF\u0631</button></div>${o.other ? `<div class="jw3">${jpick("", today())}</div>` : ""}</div>
-  <button class="btn primary ordsave" data-act="ordSave">\u062B\u0628\u062A \u0633\u0641\u0627\u0631\u0634</button></div>`;
+    const dayOpts = o.type === "consign" ? [[0, "بعد از فروش"], [30, "۳۰ روز"], [60, "۶۰ روز"]] : o.type === "check" ? [[30, "۳۰ روزه"], [60, "۶۰ روزه"], [0, "بدون موعد"]] : null;
+    return `<div class="ordform"><div class="ofh"><b>سفارش جدید</b><button class="btn small" data-act="ordClose">بستن</button></div>
+  <div class="ofgrid"><label>مرکز<select data-or="cid"><option value="">انتخاب مرکز از لیست…</option>${cs.map((c) => `<option value="${esc(c.id)}"${o.cid === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+  <label>نوع سفارش<select data-or="type">${ORD_TYPES.map(([k, l]) => `<option value="${k}"${o.type === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
+  <div class="itab"><div class="invh"><span>کالا</span><span>تعداد</span></div>${rows}<button class="addrow" data-act="ordAdd">+ ردیف جدید</button><div class="invt" id="ordtot">${ordTotHtml()}</div></div>
+  ${dayOpts ? `<div class="fld"><div class="lh"><span>${o.type === "consign" ? "تسویه" : "مهلت چک"}</span></div><div class="chips">${dayOpts.map(([n, l]) => `<button type="button" class="chip2" data-act="ordDays" data-n="${n}" aria-pressed="${o.days === n}">${l}</button>`).join("")}</div></div>` : ""}
+  <div class="fld"><div class="lh"><span>تاریخ</span></div><div class="chips">${[[0, "امروز"], [-1, "دیروز"], [-2, "۲ روز پیش"]].map(([n, l]) => `<button type="button" class="chip2" data-act="ordOff" data-n="${n}" aria-pressed="${!o.other && o.off === n}">${l}</button>`).join("")}<button type="button" class="chip2" data-act="ordOther" aria-pressed="${o.other}">تاریخ دیگر</button></div>${o.other ? `<div class="jw3">${jpick("", today())}</div>` : ""}</div>
+  <button class="btn primary ordsave" data-act="ordSave">ثبت سفارش</button></div>`;
   }
   function viewOrder() {
-    if (!state.loaded) return '<div class="empty">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</div>';
+    if (!state.loaded) return '<div class="empty">در حال بارگذاری…</div>';
     if (!state.ord) state.ord = newOrd();
     const o = state.ord, list = allOrders();
-    let h = o.open ? ordForm() : `<div class="ctr"><button class="btn primary newc" data-act="ordNew">+ \u0633\u0641\u0627\u0631\u0634 \u062C\u062F\u06CC\u062F</button></div>`;
-    h += `<h2 class="pg">\u0647\u0645\u0647\u200C\u06CC \u0633\u0641\u0627\u0631\u0634\u200C\u0647\u0627 <span class="n">${faNum(list.length)}</span></h2>`;
+    let h = o.open ? ordForm() : `<div class="ctr"><button class="btn primary newc" data-act="ordNew">+ سفارش جدید</button></div>`;
+    h += `<h2 class="pg">همه\u200Cی سفارش\u200Cها <span class="n">${faNum(list.length)}</span></h2>`;
     h += list.length ? `<div class="olist">${list.map(({ c, G }) => {
       const key = c.id + "|" + G.k, op = state.ordOpen === key, S = gStats(G);
-      return `<div class="orow${op ? " open" : ""}"><button class="obtn" data-act="ordOpen" data-key="${esc(key)}" aria-expanded="${op}"><span class="on">${esc(c.name)}</span><span class="om"><span class="pill ${kindPill(G)}">${kindLabel(G)}</span><small>${fa(G.d0.date)}</small></span></button>${op ? `<div class="odet" data-id="${esc(c.id)}"><label class="otl">\u0646\u0648\u0639 \u0633\u0641\u0627\u0631\u0634<select data-ot="1" data-cid="${esc(c.id)}" data-gk="${esc(G.k)}">${ORD_TYPES.map(([k, l]) => `<option value="${k}"${curType(G) === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>${delGroup(c, G)}</div>` : ""}</div>`;
-    }).join("")}</div>` : '<div class="empty">\u0647\u0646\u0648\u0632 \u0633\u0641\u0627\u0631\u0634\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>';
+      return `<div class="orow${op ? " open" : ""}"><button class="obtn" data-act="ordOpen" data-key="${esc(key)}" aria-expanded="${op}"><span class="on">${esc(c.name)}</span><span class="om"><span class="pill ${kindPill(G)}">${kindLabel(G)}</span><small>${fa(G.d0.date)}</small></span></button>${op ? `<div class="odet" data-id="${esc(c.id)}"><label class="otl">نوع سفارش<select data-ot="1" data-cid="${esc(c.id)}" data-gk="${esc(G.k)}">${ORD_TYPES.map(([k, l]) => `<option value="${k}"${curType(G) === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>${delGroup(c, G)}</div>` : ""}</div>`;
+    }).join("")}</div>` : '<div class="empty">هنوز سفارشی ثبت نشده.</div>';
     return h;
   }
   function viewClinics() {
-    if (!state.loaded) return '<div class="empty">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</div>';
+    if (!state.loaded) return '<div class="empty">در حال بارگذاری…</div>';
     const all = state.clinics.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), vis = all.filter(visited).length;
     let list = state.seg === "vis" ? all.filter(visited) : state.seg === "new" ? all.filter((c) => !visited(c)) : all;
     const q = (state.q || "").trim();
     if (q) list = list.filter((c) => ((c.name || "") + " " + (c.manager || "") + " " + (c.phone || "")).includes(q));
     const row = (c) => {
       const op = state.cOpen === c.id;
-      return `<div class="nrow${op ? " open" : ""}"><button class="nbtn" data-act="cOpen" data-ck="${esc(c.id)}" aria-expanded="${op}"><span>${esc(c.name)}</span><span class="chev"></span></button>${op ? `<div class="ndet">${c.manager ? `<div><small>\u0645\u062F\u06CC\u0631</small><b>${esc(c.manager)}</b></div>` : ""}${c.phone ? `<div><small>\u062A\u0645\u0627\u0633</small><b class="ltr">${esc(c.phone)}</b></div>` : ""}${c.address ? `<div><small>\u0622\u062F\u0631\u0633</small><b>${esc(c.address)}</b></div>` : ""}<div class="ndb">${c.phone ? mTel(c) : ""}<button class="btn small" data-act="cEdit" data-ck="${esc(c.id)}">\u0648\u06CC\u0631\u0627\u06CC\u0634</button></div></div>` : ""}</div>`;
+      return `<div class="nrow${op ? " open" : ""}"><button class="nbtn" data-act="cOpen" data-ck="${esc(c.id)}" aria-expanded="${op}"><span>${esc(c.name)}</span><span class="chev"></span></button>${op ? `<div class="ndet">${c.manager ? `<div><small>مدیر</small><b>${esc(c.manager)}</b></div>` : ""}${c.phone ? `<div><small>تماس</small><b class="ltr">${esc(c.phone)}</b></div>` : ""}${c.address ? `<div><small>آدرس</small><b>${esc(c.address)}</b></div>` : ""}<div class="ndb">${c.phone ? mTel(c) : ""}<button class="btn small" data-act="cEdit" data-ck="${esc(c.id)}">ویرایش</button></div></div>` : ""}</div>`;
     };
-    return `<div class="ctr"><button class="btn primary newc" data-act="newClinic">+ \u0645\u0631\u06A9\u0632 \u062C\u062F\u06CC\u062F</button></div>
-  <input type="search" id="q" placeholder="\u062C\u0633\u062A\u062C\u0648\u06CC \u0645\u0631\u06A9\u0632" value="${esc(state.q)}" aria-label="\u062C\u0633\u062A\u062C\u0648" style="margin-block:4px 10px">
-  <div class="seg" role="group" aria-label="\u0646\u0645\u0627\u06CC\u0634"><button data-seg="all" aria-pressed="${state.seg === "all"}">\u0647\u0645\u0647 (${faNum(all.length)})</button><button data-seg="vis" aria-pressed="${state.seg === "vis"}">\u0648\u06CC\u0632\u06CC\u062A\u200C\u0634\u062F\u0647 (${faNum(vis)})</button><button data-seg="new" aria-pressed="${state.seg === "new"}">\u0648\u06CC\u0632\u06CC\u062A\u200C\u0646\u0634\u062F\u0647 (${faNum(all.length - vis)})</button></div>
-  ${list.length ? `<div class="nlist">${list.map(row).join("")}</div>` : '<div class="empty">\u0645\u0631\u06A9\u0632\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F.</div>'}`;
+    return `<div class="ctr"><button class="btn primary newc" data-act="newClinic">+ مرکز جدید</button></div>
+  <input type="search" id="q" placeholder="جستجوی مرکز" value="${esc(state.q)}" aria-label="جستجو" style="margin-block:4px 10px">
+  <div class="seg" role="group" aria-label="نمایش"><button data-seg="all" aria-pressed="${state.seg === "all"}">همه (${faNum(all.length)})</button><button data-seg="vis" aria-pressed="${state.seg === "vis"}">ویزیت\u200Cشده (${faNum(vis)})</button><button data-seg="new" aria-pressed="${state.seg === "new"}">ویزیت\u200Cنشده (${faNum(all.length - vis)})</button></div>
+  ${list.length ? `<div class="nlist">${list.map(row).join("")}</div>` : '<div class="empty">مرکزی پیدا نشد.</div>'}`;
   }
   function clinicForm() {
     const E = getC(state.editCid) || {};
-    return `<form class="formbox" id="clinicForm"><label>\u0646\u0627\u0645 \u0645\u0631\u06A9\u0632<input id="f-name" required autocomplete="off" value="${esc(E.name || "")}"></label>
-  <label>\u0645\u062F\u06CC\u0631<input id="f-mgr" placeholder="\u062F\u06A9\u062A\u0631 \u2026" autocomplete="off" value="${esc(E.manager || "")}"></label>
-  <label>\u062A\u0644\u0641\u0646<input id="f-phone" inputmode="tel" class="ltr" autocomplete="off" value="${esc(E.phone || "")}"></label>
-  <label>\u0622\u062F\u0631\u0633<input id="f-addr" autocomplete="off" value="${esc(E.address || "")}"></label>
-  <label>\u0645\u0646\u0637\u0642\u0647<select id="f-dist"><option value="">\u0646\u0627\u0645\u0634\u062E\u0635</option>${["\u06F1", "\u06F2", "\u06F3", "\u06F4"].map((n) => `<option value="\u0645\u0646\u0637\u0642\u0647 ${n}"${E.district === "\u0645\u0646\u0637\u0642\u0647 " + n ? " selected" : ""}>\u0645\u0646\u0637\u0642\u0647 ${n}</option>`).join("")}</select></label>
-  <div class="actions"><button class="btn primary" type="submit">\u0630\u062E\u06CC\u0631\u0647</button><button class="btn" type="button" data-act="cancelForm">\u0627\u0646\u0635\u0631\u0627\u0641</button></div></form>`;
+    return `<form class="formbox" id="clinicForm"><label>نام مرکز<input id="f-name" required autocomplete="off" value="${esc(E.name || "")}"></label>
+  <label>مدیر<input id="f-mgr" placeholder="دکتر …" autocomplete="off" value="${esc(E.manager || "")}"></label>
+  <label>تلفن<input id="f-phone" inputmode="tel" class="ltr" autocomplete="off" value="${esc(E.phone || "")}"></label>
+  <label>آدرس<input id="f-addr" autocomplete="off" value="${esc(E.address || "")}"></label>
+  <label>منطقه<select id="f-dist"><option value="">نامشخص</option>${["۱", "۲", "۳", "۴"].map((n) => `<option value="منطقه ${n}"${E.district === "منطقه " + n ? " selected" : ""}>منطقه ${n}</option>`).join("")}</select></label>
+  <div class="actions"><button class="btn primary" type="submit">ذخیره</button><button class="btn" type="button" data-act="cancelForm">انصراف</button></div></form>`;
   }
-  const newBtn = '<button class="btn primary big" data-act="newClinic">+ \u0645\u0631\u06A9\u0632 \u062C\u062F\u06CC\u062F</button>';
+  const newBtn = '<button class="btn primary big" data-act="newClinic">+ مرکز جدید</button>';
   const fc = (v) => v ? ' class="filled"' : "";
   function dfield(label, field, iso) {
-    const chips = [["\u0627\u0645\u0631\u0648\u0632", 0], ["\u06F3 \u0631\u0648\u0632 \u0628\u0639\u062F", 3], ["\u06F7 \u0631\u0648\u0632 \u0628\u0639\u062F", 7]];
-    return `<div class="fld"><div class="lh"><span>${label}${iso ? ` <b>${fa(iso)}</b>` : ""}</span>${iso ? `<button class="lnk" data-act="clearDate" data-field="${field}">\u067E\u0627\u06A9\u200C\u06A9\u0631\u062F\u0646</button>` : ""}</div>
-  <div class="chips">${chips.map(([t, n]) => `<button class="chip2${iso === addDays(n) ? " on" : ""}" data-act="setDate" data-field="${field}" data-off="${n}">${t}</button>`).join("")}<button class="chip2" data-act="toggleJp">\u062A\u0627\u0631\u06CC\u062E \u062F\u06CC\u06AF\u0631</button></div><div class="jw2" hidden>${jpick(field, iso || "")}</div></div>`;
+    const chips = [["امروز", 0], ["۳ روز بعد", 3], ["۷ روز بعد", 7]];
+    return `<div class="fld"><div class="lh"><span>${label}${iso ? ` <b>${fa(iso)}</b>` : ""}</span>${iso ? `<button class="lnk" data-act="clearDate" data-field="${field}">پاک\u200Cکردن</button>` : ""}</div>
+  <div class="chips">${chips.map(([t, n]) => `<button class="chip2${iso === addDays(n) ? " on" : ""}" data-act="setDate" data-field="${field}" data-off="${n}">${t}</button>`).join("")}<button class="chip2" data-act="toggleJp">تاریخ دیگر</button></div><div class="jw2" hidden>${jpick(field, iso || "")}</div></div>`;
   }
   const gKey = (d) => d.gid || "x" + (d.invoiceNo || "") + "|" + d.date + "|" + d.kind;
-  const DT = [["catA", "\u06AF\u0631\u0628\u0647 \u0628\u0627\u0644\u063A"], ["catK", "\u06AF\u0631\u0628\u0647 \u06A9\u06CC\u062A\u0646"], ["dogS", "\u0633\u06AF \u0628\u0627\u0644\u063A \u0646\u0698\u0627\u062F \u06A9\u0648\u0686\u06A9"], ["dogL", "\u0633\u06AF \u0628\u0627\u0644\u063A \u0646\u0698\u0627\u062F \u0628\u0632\u0631\u06AF"]];
-  const DP = [{ k: "b3", ik: "bucket", n: "\u0633\u0637\u0644 \u06F3 \u06A9\u06CC\u0644\u0648\u06CC\u06CC", unit: "\u0633\u0637\u0644", kg: 3 }, { k: "b2", ik: "bucket2", n: "\u0633\u0637\u0644 \u06F2 \u06A9\u06CC\u0644\u0648\u06CC\u06CC", unit: "\u0633\u0637\u0644", kg: 2 }, { k: "b10", ik: "bag", n: "\u06A9\u06CC\u0633\u0647 \u06F1\u06F0 \u06A9\u06CC\u0644\u0648\u06CC\u06CC", unit: "\u06A9\u06CC\u0633\u0647", kg: 10 }, { k: "h", ik: "half", n: "\u0628\u0633\u062A\u0647 \u0646\u06CC\u0645 \u06A9\u06CC\u0644\u0648\u06CC\u06CC", unit: "\u0628\u0633\u062A\u0647", kg: 0.5 }];
+  const DT = [["catA", "گربه بالغ"], ["catK", "گربه کیتن"], ["dogS", "سگ بالغ نژاد کوچک"], ["dogL", "سگ بالغ نژاد بزرگ"]];
+  const DP = [{ k: "b3", ik: "bucket", n: "سطل ۳ کیلویی", unit: "سطل", kg: 3 }, { k: "b2", ik: "bucket2", n: "سطل ۲ کیلویی", unit: "سطل", kg: 2 }, { k: "b10", ik: "bag", n: "کیسه ۱۰ کیلویی", unit: "کیسه", kg: 10 }, { k: "h", ik: "half", n: "بسته نیم کیلویی", unit: "بسته", kg: 0.5 }];
   const dlPrice = (t, p) => {
-    const pk = DP[p];
-    if (DT[t][0] === "catA" && pk.k === "b2") return 19e5;
-    return Math.round(pk.kg * (state.set && state.set.pricePerKg || 75e4));
+    const ty = DT[t], pk = DP[p];
+    return ty && pk ? skuPrice(ty[0], pk.ik) : 0;
   };
   const kgTxt = (n) => faNum(Math.round(n * 10) / 10);
   function groupsOf(c) {
@@ -918,117 +933,117 @@ function startApp() {
     const money = k === "sale" || k === "consign" && ls.every((d) => d.settled);
     return { tot, paidT, rem: money ? Math.max(0, tot - paidT) : 0, money, settled: k === "consign" && ls.every((d) => d.settled) };
   }
-  const PAYM = { cash: "\u0646\u0642\u062F", check: "\u0686\u06A9", card: "\u06A9\u0627\u0631\u062A\u200C\u0628\u0647\u200C\u06A9\u0627\u0631\u062A \u06CC\u0627 \u062D\u0648\u0627\u0644\u0647" };
+  const PAYM = { cash: "نقد", check: "چک", card: "کارت\u200Cبه\u200Cکارت یا حواله" };
   function delGroup(c, G) {
     const t = today(), k = G.d0.kind, S = gStats(G), gk = esc(G.k), mini = (n) => state.mini.has(G.k + ":" + n);
     const cd = chkDue(G.ls.find((d) => chkDue(d)) || G.d0), late = cd && k === "consign" && !S.settled ? daysBetween(cd, t) : null;
     const ids = G.ls.map((d) => d.id).join(","), D0 = G.d0, open = mini("open");
     const qtyT = G.ls.reduce((s, d) => s + Number(d.qty || 0), 0), unitT = G.ls[0].unit;
     const pills = [];
-    if (late !== null && late >= 0) pills.push(`<span class="pill s-waiting">\u067E\u06CC\u06AF\u06CC\u0631\u06CC ${late > 0 ? faNum(late) + " \u0631\u0648\u0632 \u0639\u0642\u0628" : "\u0627\u0645\u0631\u0648\u0632"}</span>`);
-    if (k === "consign" && !S.settled) pills.push('<span class="pill s-called">\u062A\u0633\u0648\u06CC\u0647 \u0646\u0634\u062F\u0647</span>');
-    if (S.money && S.rem > 0) pills.push(`<span class="pill s-waiting">\u0645\u0627\u0646\u062F\u0647 ${fmt(S.rem)}</span>`);
-    if (S.money && !S.rem && S.tot) pills.push('<span class="pill s-ordered">\u062A\u0633\u0648\u06CC\u0647 \u0634\u062F</span>');
-    let h = `<div class="gcard" data-gk="${gk}"><button class="ghb" data-act="gMini" data-m="open" aria-expanded="${open}"><span class="gtop"><span class="k k-${esc(k)}">${KIND[k] || ""}</span><b>${fa(D0.date)}</b>${D0.invoiceNo ? `<small>${esc(D0.invoiceNo)}</small>` : ""}</span><span class="gtot">${S.tot ? fmt(S.tot) + " \u062A\u0648\u0645\u0627\u0646" : ""}</span></button>
-  <div class="gsum">${faNum(G.ls.length)} \u0642\u0644\u0645 \xB7 ${faNum(qtyT)} ${esc(unitT)}${pills.length ? '<span class="gpills">' + pills.join("") + "</span>" : ""}</div>`;
+    if (late !== null && late >= 0) pills.push(`<span class="pill s-waiting">پیگیری ${late > 0 ? faNum(late) + " روز عقب" : "امروز"}</span>`);
+    if (k === "consign" && !S.settled) pills.push('<span class="pill s-called">تسویه نشده</span>');
+    if (S.money && S.rem > 0) pills.push(`<span class="pill s-waiting">مانده ${fmt(S.rem)}</span>`);
+    if (S.money && !S.rem && S.tot) pills.push('<span class="pill s-ordered">تسویه شد</span>');
+    let h = `<div class="gcard" data-gk="${gk}"><button class="ghb" data-act="gMini" data-m="open" aria-expanded="${open}"><span class="gtop"><span class="k k-${esc(k)}">${KIND[k] || ""}</span><b>${fa(D0.date)}</b>${D0.invoiceNo ? `<small>${esc(D0.invoiceNo)}</small>` : ""}</span><span class="gtot">${S.tot ? fmt(S.tot) + " تومان" : ""}</span></button>
+  <div class="gsum">${faNum(G.ls.length)} قلم \xB7 ${faNum(qtyT)} ${esc(unitT)}${pills.length ? '<span class="gpills">' + pills.join("") + "</span>" : ""}</div>`;
     if (!open) {
-      if (late !== null && late >= 0) h += `<div class="gb"><button class="btn small primary" data-act="gDone" data-dids="${ids}">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F</button></div>`;
+      if (late !== null && late >= 0) h += `<div class="gb"><button class="btn small primary" data-act="gDone" data-dids="${ids}">پیگیری انجام شد</button></div>`;
       return h + "</div>";
     }
     G.ls.forEach((d) => {
-      h += `<div class="gl"><span>${esc(d.product)}${d.packName ? " \xB7 " + esc(d.packName) : ""}${d.batch ? " \xB7 \u0628\u0686 " + esc(d.batch) : ""}</span><b>${faNum(d.qty)} ${esc(d.unit)}${S.settled && d.soldQty !== void 0 ? " (\u0641\u0631\u0648\u0634 " + faNum(d.soldQty) + ")" : ""}</b></div>`;
+      h += `<div class="gl"><span>${esc(d.product)}${d.packName ? " \xB7 " + esc(d.packName) : ""}${d.batch ? " \xB7 بچ " + esc(d.batch) : ""}</span><b>${faNum(d.qty)} ${esc(d.unit)}${S.settled && d.soldQty !== void 0 ? " (فروش " + faNum(d.soldQty) + ")" : ""}</b></div>`;
     });
-    if (k === "consign" && !S.settled) h += `<div class="mline ${D0.due && D0.due < t ? "due" : ""}">${D0.due ? "\u062A\u0633\u0648\u06CC\u0647 \u062A\u0627 " + fa(D0.due) : "\u062A\u0633\u0648\u06CC\u0647 \u0628\u0639\u062F \u0627\u0632 \u0641\u0631\u0648\u0634"}</div>`;
-    if (S.money) h += `<div class="mline">\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC ${fmt(S.paidT)} \xB7 \u0645\u0627\u0646\u062F\u0647 ${fmt(S.rem)} \u062A\u0648\u0645\u0627\u0646${S.rem && D0.due ? " \xB7 \u0633\u0631\u0631\u0633\u06CC\u062F " + fa(D0.due) : ""}</div>`;
+    if (k === "consign" && !S.settled) h += `<div class="mline ${D0.due && D0.due < t ? "due" : ""}">${D0.due ? "تسویه تا " + fa(D0.due) : "تسویه بعد از فروش"}</div>`;
+    if (S.money) h += `<div class="mline">دریافتی ${fmt(S.paidT)} \xB7 مانده ${fmt(S.rem)} تومان${S.rem && D0.due ? " \xB7 سررسید " + fa(D0.due) : ""}</div>`;
     G.ls.flatMap((d) => (d.payments || []).map((p) => __spreadProps(__spreadValues({}, p), { did: d.id }))).forEach((p) => {
-      h += `<div class="mline pl">\u062F\u0631\u06CC\u0627\u0641\u062A ${fmt(p.amount)}${p.method ? " (" + (PAYM[p.method] || "") + ")" : ""} \xB7 ${fa(p.date)} <button class="lnk" data-act="gDelPay" data-did="${esc(p.did)}" data-pid="${esc(p.id)}">\u062D\u0630\u0641</button></div>`;
+      h += `<div class="mline pl">دریافت ${fmt(p.amount)}${p.method ? " (" + (PAYM[p.method] || "") + ")" : ""} \xB7 ${fa(p.date)} <button class="lnk" data-act="gDelPay" data-did="${esc(p.did)}" data-pid="${esc(p.id)}">حذف</button></div>`;
     });
-    if (late !== null) h += `<div class="mline ${late > 0 ? "due" : ""}">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0639\u062F\u06CC: ${fa(cd)}</div>`;
+    if (late !== null) h += `<div class="mline ${late > 0 ? "due" : ""}">پیگیری بعدی: ${fa(cd)}</div>`;
     h += '<div class="gb">';
-    if (k === "consign" && !S.settled) h += `<button class="btn primary small" data-act="gMini" data-m="set">\u062B\u0628\u062A \u062A\u0633\u0648\u06CC\u0647</button>`;
-    if (S.money && (S.rem > 0 || !S.tot)) h += `<button class="btn primary small" data-act="gMini" data-m="pay">\u062B\u0628\u062A \u067E\u0631\u062F\u0627\u062E\u062A</button>`;
-    if (late !== null && late >= 0) h += `<button class="btn small" data-act="gDone" data-dids="${ids}">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F</button>`;
-    h += `<button class="btn small" data-act="gMini" data-m="more">\u22EF</button></div>`;
+    if (k === "consign" && !S.settled) h += `<button class="btn primary small" data-act="gMini" data-m="set">ثبت تسویه</button>`;
+    if (S.money && (S.rem > 0 || !S.tot)) h += `<button class="btn primary small" data-act="gMini" data-m="pay">ثبت پرداخت</button>`;
+    if (late !== null && late >= 0) h += `<button class="btn small" data-act="gDone" data-dids="${ids}">پیگیری انجام شد</button>`;
+    h += `<button class="btn small" data-act="gMini" data-m="more">⋯</button></div>`;
     if (mini("more")) {
       const hist = G.ls.flatMap((d) => d.checks || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      h += `<div class="mini">${hist.length ? '<div class="meta">\u062A\u0627\u0631\u06CC\u062E\u0686\u0647\u200C\u06CC \u067E\u06CC\u06AF\u06CC\u0631\u06CC</div>' + hist.map((x) => `<div class="mline">${fa(x.date)}${x.note ? ": " + esc(x.note) : ""}</div>`).join("") : '<div class="meta">\u0647\u0646\u0648\u0632 \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>'}${k === "consign" && !S.settled ? `<div class="chips"><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="7" aria-pressed="${(Number(D0.every) || 7) === 7}">\u0647\u0631 \u06F1 \u0647\u0641\u062A\u0647</button><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="14" aria-pressed="${Number(D0.every) === 14}">\u0647\u0631 \u06F2 \u0647\u0641\u062A\u0647</button></div>` : ""}<button class="btn small danger" data-act="gDel" data-dids="${ids}">\u062D\u0630\u0641 \u06A9\u0644 \u0627\u06CC\u0646 \u062A\u062D\u0648\u06CC\u0644</button></div>`;
+      h += `<div class="mini">${hist.length ? '<div class="meta">تاریخچه\u200Cی پیگیری</div>' + hist.map((x) => `<div class="mline">${fa(x.date)}${x.note ? ": " + esc(x.note) : ""}</div>`).join("") : '<div class="meta">هنوز پیگیری ثبت نشده.</div>'}${k === "consign" && !S.settled ? `<div class="chips"><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="7" aria-pressed="${(Number(D0.every) || 7) === 7}">هر ۱ هفته</button><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="14" aria-pressed="${Number(D0.every) === 14}">هر ۲ هفته</button></div>` : ""}<button class="btn small danger" data-act="gDel" data-dids="${ids}">حذف کل این تحویل</button></div>`;
     }
-    if (mini("pay")) h += `<div class="mini"><label>\u0645\u0628\u0644\u063A \u062F\u0631\u06CC\u0627\u0641\u062A\u06CC (\u062A\u0648\u0645\u0627\u0646)<input data-g="amount" type="number" min="1" inputmode="numeric" value="${S.rem || ""}"></label><div class="chips">${Object.entries(PAYM).map(([m, l], i) => `<button type="button" class="chip2" data-gm="${m}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div><div class="grid2"><button class="btn primary" data-act="gPay" data-dids="${ids}">\u062B\u0628\u062A</button><button class="btn" data-act="gMini" data-m="pay">\u0627\u0646\u0635\u0631\u0627\u0641</button></div></div>`;
-    if (mini("set")) h += `<div class="mini"><div class="meta">\u062A\u0639\u062F\u0627\u062F \u0641\u0631\u0648\u0634\u200C\u0631\u0641\u062A\u0647 \u0627\u0632 \u0647\u0631 \u0642\u0644\u0645</div>${G.ls.map((d) => `<label>${esc(d.product)}${d.packName ? " \xB7 " + esc(d.packName) : ""} (\u0627\u0632 ${faNum(d.qty)})<input data-g="sold" data-did="${esc(d.id)}" data-up="${unitP(d)}" type="number" min="0" max="${esc(d.qty)}" inputmode="numeric" value="${esc(d.qty)}"></label>`).join("")}<label>\u0645\u0628\u0644\u063A \u0642\u0627\u0628\u0644 \u062F\u0631\u06CC\u0627\u0641\u062A (\u062A\u0648\u0645\u0627\u0646)<input data-g="total" type="number" min="0" inputmode="numeric" value="${Math.round(G.ls.reduce((s, d) => s + unitP(d) * d.qty, 0))}"></label><label>\u0645\u0648\u0639\u062F \u062F\u0631\u06CC\u0627\u0641\u062A<select data-g="days"><option value="0">\u0646\u0642\u062F\u06CC</option><option value="15">\u06F1\u06F5 \u0631\u0648\u0632 \u062F\u06CC\u06AF\u0631</option><option value="30">\u06F3\u06F0 \u0631\u0648\u0632 \u062F\u06CC\u06AF\u0631</option></select></label><div class="grid2"><button class="btn primary" data-act="gSet" data-dids="${ids}">\u062B\u0628\u062A \u062A\u0633\u0648\u06CC\u0647</button><button class="btn" data-act="gMini" data-m="set">\u0627\u0646\u0635\u0631\u0627\u0641</button></div></div>`;
+    if (mini("pay")) h += `<div class="mini"><label>مبلغ دریافتی (تومان)<input data-g="amount" type="number" min="1" inputmode="numeric" value="${S.rem || ""}"></label><div class="chips">${Object.entries(PAYM).map(([m, l], i) => `<button type="button" class="chip2" data-gm="${m}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div><div class="grid2"><button class="btn primary" data-act="gPay" data-dids="${ids}">ثبت</button><button class="btn" data-act="gMini" data-m="pay">انصراف</button></div></div>`;
+    if (mini("set")) h += `<div class="mini"><div class="meta">تعداد فروش\u200Cرفته از هر قلم</div>${G.ls.map((d) => `<label>${esc(d.product)}${d.packName ? " \xB7 " + esc(d.packName) : ""} (از ${faNum(d.qty)})<input data-g="sold" data-did="${esc(d.id)}" data-up="${unitP(d)}" type="number" min="0" max="${esc(d.qty)}" inputmode="numeric" value="${esc(d.qty)}"></label>`).join("")}<label>مبلغ قابل دریافت (تومان)<input data-g="total" type="number" min="0" inputmode="numeric" value="${Math.round(G.ls.reduce((s, d) => s + unitP(d) * d.qty, 0))}"></label><label>موعد دریافت<select data-g="days"><option value="0">نقدی</option><option value="15">۱۵ روز دیگر</option><option value="30">۳۰ روز دیگر</option></select></label><div class="grid2"><button class="btn primary" data-act="gSet" data-dids="${ids}">ثبت تسویه</button><button class="btn" data-act="gMini" data-m="set">انصراف</button></div></div>`;
     return h + "</div>";
   }
   function dlForm(c) {
     const f = state.dform[c.id] || (state.dform[c.id] = { kind: "consign", lines: [], days: 0, off: 0, other: false });
-    const kinds = [["consign", "\u0627\u0645\u0627\u0646\u06CC"], ["sale", "\u0641\u0631\u0648\u0634"], ["proforma", "\u067E\u06CC\u0634\u200C\u0641\u0627\u06A9\u062A\u0648\u0631"], ["sample", "\u0646\u0645\u0648\u0646\u0647"]];
-    const dayOpts = f.kind === "consign" ? [[0, "\u0628\u0639\u062F \u0627\u0632 \u0641\u0631\u0648\u0634"], [30, "\u06F3\u06F0 \u0631\u0648\u0632"], [60, "\u06F6\u06F0 \u0631\u0648\u0632"]] : [[30, "\u06F3\u06F0 \u0631\u0648\u0632"], [60, "\u06F6\u06F0 \u0631\u0648\u0632"], [90, "\u06F9\u06F0 \u0631\u0648\u0632"]];
+    const kinds = [["consign", "امانی"], ["sale", "فروش"], ["proforma", "پیش\u200Cفاکتور"], ["sample", "نمونه"]];
+    const dayOpts = f.kind === "consign" ? [[0, "بعد از فروش"], [30, "۳۰ روز"], [60, "۶۰ روز"]] : [[30, "۳۰ روز"], [60, "۶۰ روز"], [90, "۹۰ روز"]];
     if (f.kind === "sale" && !f.pay) f.pay = "cash";
     const priced = f.kind !== "sample";
-    const rows = f.lines.map((l, i) => `<div class="lrow"><span class="ln">${faNum(i + 1)}</span><span class="lt"><b>${esc(l.product)}</b><small>${esc(l.packName)}${l.batch ? " \xB7 \u0628\u0686 " + esc(l.batch) : ""}</small></span><span class="lq">${faNum(l.qty)}</span>${priced ? `<span class="la">${fmt(l.price * l.qty)}</span>` : ""}<button class="btn small danger" data-act="dlDelLine" data-i="${i}" aria-label="\u062D\u0630\u0641">\u2715</button></div>`).join("");
+    const rows = f.lines.map((l, i) => `<div class="lrow"><span class="ln">${faNum(i + 1)}</span><span class="lt"><b>${esc(l.product)}</b><small>${esc(l.packName)}${l.batch ? " \xB7 بچ " + esc(l.batch) : ""}</small></span><span class="lq">${faNum(l.qty)}</span>${priced ? `<span class="la">${fmt(l.price * l.qty)}</span>` : ""}<button class="btn small danger" data-act="dlDelLine" data-i="${i}" aria-label="حذف">✕</button></div>`).join("");
     const tq = f.lines.reduce((s, l) => s + l.qty, 0), tk = f.lines.reduce((s, l) => s + l.qty * l.kg, 0), ta = f.lines.reduce((s, l) => s + l.qty * l.price, 0);
     return `<div class="dlform"><div class="kseg" style="grid-template-columns:repeat(4,1fr)">${kinds.map(([k, l]) => `<button type="button" class="kbtn" data-act="dlKind" data-k="${k}" aria-pressed="${f.kind === k}">${l}</button>`).join("")}</div>
-  ${f.lines.length ? `<div class="llist">${rows}<div class="ltot"><span>\u062C\u0645\u0639 ${kgTxt(tk)} \u06A9\u06CC\u0644\u0648 \xB7 ${faNum(tq)} \u0639\u062F\u062F</span>${priced ? `<b>${fmt(ta)} \u062A\u0648\u0645\u0627\u0646</b>` : ""}</div></div>` : ""}
-  <div class="entry"><div class="elbl">\u0631\u062F\u06CC\u0641 ${faNum(f.lines.length + 1)}</div>
-  <div class="grid2"><label>\u0645\u062D\u0635\u0648\u0644<select data-dl="type">${DT.map((x, i) => `<option value="${i}">${x[1]}</option>`).join("")}</select></label>
-  <label>\u0628\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC<select data-dl="pack">${DP.map((x, i) => `<option value="${i}">${x.n}</option>`).join("")}</select></label></div>
-  <div class="qline"><button type="button" class="stp" data-act="dlStep" data-s="-1">\u2212</button><input data-dl="qty" type="number" min="1" inputmode="numeric" placeholder="\u062A\u0639\u062F\u0627\u062F"><button type="button" class="stp" data-act="dlStep" data-s="1">+</button></div>
+  ${f.lines.length ? `<div class="llist">${rows}<div class="ltot"><span>جمع ${kgTxt(tk)} کیلو \xB7 ${faNum(tq)} عدد</span>${priced ? `<b>${fmt(ta)} تومان</b>` : ""}</div></div>` : ""}
+  <div class="entry"><div class="elbl">ردیف ${faNum(f.lines.length + 1)}</div>
+  <div class="grid2"><label>محصول<select data-dl="type">${DT.map((x, i) => `<option value="${i}">${x[1]}</option>`).join("")}</select></label>
+  <label>بسته\u200Cبندی<select data-dl="pack">${ordPacks(0).map((i) => `<option value="${i}">${DP[i].n}</option>`).join("")}</select></label></div>
+  <div class="qline"><button type="button" class="stp" data-act="dlStep" data-s="-1">−</button><input data-dl="qty" type="number" min="1" inputmode="numeric" placeholder="تعداد"><button type="button" class="stp" data-act="dlStep" data-s="1">+</button></div>
   <div class="chips">${[2, 5, 8, 10, 20].map((n) => `<button type="button" class="chip2" data-act="dlQ" data-n="${n}">${faNum(n)}</button>`).join("")}</div>
-  <div class="grid2">${priced ? `<label>\u0642\u06CC\u0645\u062A \u0648\u0627\u062D\u062F (\u062A\u0648\u0645\u0627\u0646)<input data-dl="price" type="number" min="0" inputmode="numeric" value="${dlPrice(0, 0)}"></label>` : "<span></span>"}<label>\u0628\u0686 (\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC)<input data-dl="batch" class="ltr"></label></div>
-  <button type="button" class="btn big" data-act="dlAdd">+ \u0627\u0641\u0632\u0648\u062F\u0646 \u0631\u062F\u06CC\u0641</button></div>
-  <div class="opts">${f.kind === "sale" ? `<div class="fld"><div class="lh"><span>\u0646\u0648\u0639 \u067E\u0631\u062F\u0627\u062E\u062A</span></div><div class="chips"><button type="button" class="chip2" data-act="dlPay" data-p="cash" aria-pressed="${f.pay === "cash"}">\u0646\u0642\u062F\u06CC</button><button type="button" class="chip2" data-act="dlPay" data-p="check" aria-pressed="${f.pay === "check"}">\u0686\u06A9\u06CC</button></div></div>` : ""}${f.kind === "consign" || f.kind === "sale" && f.pay === "check" ? `<div class="fld"><div class="lh"><span>${f.kind === "consign" ? "\u062A\u0633\u0648\u06CC\u0647" : "\u0633\u0631\u0631\u0633\u06CC\u062F \u0686\u06A9"}</span></div><div class="chips">${dayOpts.map(([n, l]) => `<button type="button" class="chip2" data-act="dlDays" data-n="${n}" aria-pressed="${f.days === n}">${l}</button>`).join("")}</div></div>` : ""}
-  <div class="fld"><div class="lh"><span>\u062A\u0627\u0631\u06CC\u062E \u062A\u062D\u0648\u06CC\u0644</span></div><div class="chips">${[[0, "\u0627\u0645\u0631\u0648\u0632"], [-1, "\u062F\u06CC\u0631\u0648\u0632"], [-2, "\u06F2 \u0631\u0648\u0632 \u067E\u06CC\u0634"]].map(([n, l]) => `<button type="button" class="chip2" data-act="dlOff" data-n="${n}" aria-pressed="${!f.other && f.off === n}">${l}</button>`).join("")}<button type="button" class="chip2" data-act="dlOther" aria-pressed="${f.other}">\u062A\u0627\u0631\u06CC\u062E \u062F\u06CC\u06AF\u0631</button></div>${f.other ? `<div class="jw3">${jpick("", today())}</div>` : ""}</div>
-  <label>\u0634\u0645\u0627\u0631\u0647 \u0641\u0627\u06A9\u062A\u0648\u0631 (\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC)<input data-dl="inv" class="ltr" placeholder="\u0641-\u06F1\u06F0\u06F0\u06F3"></label></div>
-  <div class="grid2 sfoot"><button class="btn primary" data-act="dlSave">\u062B\u0628\u062A \u0633\u0641\u0627\u0631\u0634${f.lines.length ? " (" + faNum(f.lines.length) + " \u0631\u062F\u06CC\u0641)" : ""}</button><button class="btn" data-act="dlClear">\u067E\u0627\u06A9 \u06A9\u0631\u062F\u0646</button></div></div>`;
+  <div class="grid2">${priced && canPrice() ? `<label>قیمت واحد (تومان)<input data-dl="price" type="number" min="0" inputmode="numeric" value="${dlPrice(0, 0)}"></label>` : priced && window.__can("view_prices") ? `<div class="mline">قیمت لیست: <b data-dl="lp">${fmt(dlPrice(0, 0))}</b> تومان</div>` : "<span></span>"}<label>بچ (اختیاری)<input data-dl="batch" class="ltr"></label></div>
+  <button type="button" class="btn big" data-act="dlAdd">+ افزودن ردیف</button></div>
+  <div class="opts">${f.kind === "sale" ? `<div class="fld"><div class="lh"><span>نوع پرداخت</span></div><div class="chips"><button type="button" class="chip2" data-act="dlPay" data-p="cash" aria-pressed="${f.pay === "cash"}">نقدی</button><button type="button" class="chip2" data-act="dlPay" data-p="check" aria-pressed="${f.pay === "check"}">چکی</button></div></div>` : ""}${f.kind === "consign" || f.kind === "sale" && f.pay === "check" ? `<div class="fld"><div class="lh"><span>${f.kind === "consign" ? "تسویه" : "سررسید چک"}</span></div><div class="chips">${dayOpts.map(([n, l]) => `<button type="button" class="chip2" data-act="dlDays" data-n="${n}" aria-pressed="${f.days === n}">${l}</button>`).join("")}</div></div>` : ""}
+  <div class="fld"><div class="lh"><span>تاریخ تحویل</span></div><div class="chips">${[[0, "امروز"], [-1, "دیروز"], [-2, "۲ روز پیش"]].map(([n, l]) => `<button type="button" class="chip2" data-act="dlOff" data-n="${n}" aria-pressed="${!f.other && f.off === n}">${l}</button>`).join("")}<button type="button" class="chip2" data-act="dlOther" aria-pressed="${f.other}">تاریخ دیگر</button></div>${f.other ? `<div class="jw3">${jpick("", today())}</div>` : ""}</div>
+  <label>شماره فاکتور (اختیاری)<input data-dl="inv" class="ltr" placeholder="ف-۱۰۰۳"></label></div>
+  <div class="grid2 sfoot"><button class="btn primary" data-act="dlSave">ثبت سفارش${f.lines.length ? " (" + faNum(f.lines.length) + " ردیف)" : ""}</button><button class="btn" data-act="dlClear">پاک کردن</button></div></div>`;
   }
   function regSecs(c) {
     const id = c.id, st = c.status || "new";
     const gs = groupsOf(c);
     const S = gs.map((G) => gStats(G));
     const tot = S.reduce((s, x) => s + x.tot, 0), pd = S.reduce((s, x) => s + x.paidT, 0), rm = S.reduce((s, x) => s + x.rem, 0);
-    const sumLine = gs.length ? `<div class="regsum"><span>${faNum(gs.length)} \u062A\u062D\u0648\u06CC\u0644</span>${tot ? `<span>\u0645\u0628\u0644\u063A ${fmt(tot)}</span>` : ""}${pd ? `<span>\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC ${fmt(pd)}</span>` : ""}${rm ? `<span class="due">\u0645\u0627\u0646\u062F\u0647 ${fmt(rm)}</span>` : ""}</div>` : "";
-    return `<div class="regtop"><label class="stl">\u0648\u0636\u0639\u06CC\u062A<select data-f="status"${st !== "new" ? ' class="filled"' : ""}>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${st === k ? " selected" : ""}>${v}</option>`).join("")}</select></label><button class="btn primary" data-act="toOrder" data-oc="${esc(c.id)}">+ \u0633\u0641\u0627\u0631\u0634 \u062C\u062F\u06CC\u062F</button></div>
+    const sumLine = gs.length ? `<div class="regsum"><span>${faNum(gs.length)} تحویل</span>${tot ? `<span>مبلغ ${fmt(tot)}</span>` : ""}${pd ? `<span>دریافتی ${fmt(pd)}</span>` : ""}${rm ? `<span class="due">مانده ${fmt(rm)}</span>` : ""}</div>` : "";
+    return `<div class="regtop"><label class="stl">وضعیت<select data-f="status"${st !== "new" ? ' class="filled"' : ""}>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${st === k ? " selected" : ""}>${v}</option>`).join("")}</select></label><button class="btn primary" data-act="toOrder" data-oc="${esc(c.id)}">+ سفارش جدید</button></div>
   ${sumLine}
-  ${gs.length ? `<div class="list">${gs.map((G) => delGroup(c, G)).join("")}</div>` : '<div class="meta" style="padding:12px 0">\u0647\u0646\u0648\u0632 \u0686\u06CC\u0632\u06CC \u062A\u062D\u0648\u06CC\u0644 \u062F\u0627\u062F\u0647 \u0646\u0634\u062F\u0647.</div>'}
-  <details class="more"><summary>\u062A\u0627\u0631\u06CC\u062E\u200C\u0647\u0627 \u0648 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627</summary><div class="sec dates">${dfield("\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0639\u062F\u06CC", "followUp", c.followUp)}${dfield("\u062A\u0627\u0631\u06CC\u062E \u0648\u06CC\u0632\u06CC\u062A", "lastVisit", c.lastVisit)}</div>${reqSec(c)}</details>`;
+  ${gs.length ? `<div class="list">${gs.map((G) => delGroup(c, G)).join("")}</div>` : '<div class="meta" style="padding:12px 0">هنوز چیزی تحویل داده نشده.</div>'}
+  <details class="more"><summary>تاریخ\u200Cها و درخواست\u200Cها</summary><div class="sec dates">${dfield("پیگیری بعدی", "followUp", c.followUp)}${dfield("تاریخ ویزیت", "lastVisit", c.lastVisit)}</div>${reqSec(c)}</details>`;
   }
   function reqSec(c) {
     const rs = state.requests.filter((r) => r.clinicId === c.id || !r.clinicId && r.name === c.name);
-    return `<div class="sec"><div class="sh"><span>\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627</span></div>${rs.length ? rs.map((r) => `<div class="drow"><span><span class="k k-sample">${RTYPE[r.type] || RTYPE.other}</span>${r.note ? esc(r.note) : ""}${r.handled ? " (\u0627\u0646\u062C\u0627\u0645 \u0634\u062F)" : ""}</span><small>${r.createdAt ? fa(String(r.createdAt).slice(0, 10)) : ""}</small></div>`).join("") : '<div class="meta">\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>'}<button class="btn big" data-act="regReq" data-rc="${esc(c.id)}">+ \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u06CC\u0627 \u0646\u062A\u06CC\u062C\u0647\u200C\u06CC \u062A\u0645\u0627\u0633</button></div>`;
+    return `<div class="sec"><div class="sh"><span>درخواست\u200Cها</span></div>${rs.length ? rs.map((r) => `<div class="drow"><span><span class="k k-sample">${RTYPE[r.type] || RTYPE.other}</span>${r.note ? esc(r.note) : ""}${r.handled ? " (انجام شد)" : ""}</span><small>${r.createdAt ? fa(String(r.createdAt).slice(0, 10)) : ""}</small></div>`).join("") : '<div class="meta">درخواستی ثبت نشده.</div>'}<button class="btn big" data-act="regReq" data-rc="${esc(c.id)}">+ درخواست یا نتیجه\u200Cی تماس</button></div>`;
   }
   function viewReg() {
     const c = getC(state.regId);
     if (!c) return viewPick();
     const st = c.status || "new";
-    return `<div class="regbox" data-id="${esc(c.id)}"><div class="reghead"><div class="row1"><span class="name">${esc(c.name)}</span><span class="pill s-${esc(st)}">${STATUS[st] || STATUS.new}</span></div><div class="meta">${esc(c.district || "")}${c.address ? "\u060C " + esc(c.address) : ""}</div>${c.phone ? `<div class="prow"><span class="phone">${esc(c.phone)}</span>${/\d/.test(c.phone) ? `<button class="btn small" data-act="copy" data-v="${esc(c.phone)}">\u06A9\u067E\u06CC</button>` : ""}</div>` : ""}</div>${regSecs(c)}<div class="exp"><button class="btn small" data-act="openCard">\u067E\u0631\u0648\u0646\u062F\u0647\u200C\u06CC \u0645\u0631\u06A9\u0632</button></div></div>`;
+    return `<div class="regbox" data-id="${esc(c.id)}"><div class="reghead"><div class="row1"><span class="name">${esc(c.name)}</span><span class="pill s-${esc(st)}">${STATUS[st] || STATUS.new}</span></div><div class="meta">${esc(c.district || "")}${c.address ? "، " + esc(c.address) : ""}</div>${c.phone ? `<div class="prow"><span class="phone">${esc(c.phone)}</span>${/\d/.test(c.phone) ? `<button class="btn small" data-act="copy" data-v="${esc(c.phone)}">کپی</button>` : ""}</div>` : ""}</div>${regSecs(c)}<div class="exp"><button class="btn small" data-act="openCard">پرونده\u200Cی مرکز</button></div></div>`;
   }
   function clinicCard(c) {
     const st = c.status || "new", due = isDue(c), sum = dSummary(c), id = c.id;
     const cls = st === "declined" ? "v-no" : visited(c) ? "v-ok" : "";
     const sub = (n) => state.sub.has(id + ":" + n) ? " open" : "";
     return `<details class="card ${cls}" data-id="${esc(id)}"${state.open.has(id) ? " open" : ""}>
-  <summary><div class="row1"><span class="name">${visited(c) && st !== "declined" ? "\u2713 " : ""}${esc(c.name)}</span><span class="pill s-${esc(st)}">${STATUS[st] || STATUS.new}</span></div>
-  <div class="meta"><span>${esc(c.district || "")}${c.address ? "\u060C " + esc(c.address) : ""}</span></div>
-  ${c.followUp ? `<div class="fline ${due ? "due" : ""}">\u067E\u06CC\u06AF\u06CC\u0631\u06CC: ${fa(c.followUp)}${due ? " (\u06AF\u0630\u0634\u062A\u0647)" : ""}</div>` : ""}
+  <summary><div class="row1"><span class="name">${visited(c) && st !== "declined" ? "✓ " : ""}${esc(c.name)}</span><span class="pill s-${esc(st)}">${STATUS[st] || STATUS.new}</span></div>
+  <div class="meta"><span>${esc(c.district || "")}${c.address ? "، " + esc(c.address) : ""}</span></div>
+  ${c.followUp ? `<div class="fline ${due ? "due" : ""}">پیگیری: ${fa(c.followUp)}${due ? " (گذشته)" : ""}</div>` : ""}
   ${sum.length ? `<div class="dline">${sum.map((x) => `<span class="dtag">${esc(x)}</span>`).join("")}</div>` : ""}</summary>
   <div class="body">
-    ${c.phone ? `<div class="prow"><span class="phone">${esc(c.phone)}</span>${/\d/.test(c.phone) ? `<button class="btn small" data-act="copy" data-v="${esc(c.phone)}">\u06A9\u067E\u06CC</button>` : ""}</div>` : ""}
-    <div class="sec">${c.lastVisit ? `<div class="mline">\u0622\u062E\u0631\u06CC\u0646 \u0648\u06CC\u0632\u06CC\u062A: ${fa(c.lastVisit)}</div>` : ""}${c.followUp ? `<div class="mline ${due ? "due" : ""}">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0639\u062F\u06CC: ${fa(c.followUp)}${due ? " (\u06AF\u0630\u0634\u062A\u0647)" : ""}</div>` : ""}${sum.length ? "" : '<div class="mline">\u0647\u0646\u0648\u0632 \u062A\u062D\u0648\u06CC\u0644\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>'}
-      <button class="btn primary big" data-cid="${esc(id)}" style="margin-top:8px">\u062B\u0628\u062A \u062A\u062D\u0648\u06CC\u0644 \u0648 \u067E\u06CC\u06AF\u06CC\u0631\u06CC</button></div>
-    <details class="sub" data-sub="info"${sub("info")}><summary><span>\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0645\u0631\u06A9\u0632</span><span class="chev"></span></summary><div class="in">
-      <label>\u0646\u0627\u0645 \u0645\u0631\u06A9\u0632<input data-f="name"${fc(c.name)} value="${esc(c.name || "")}"></label>
-      <div class="grid2"><label>\u0645\u0646\u0637\u0642\u0647<input data-f="district"${fc(c.district)} value="${esc(c.district || "")}"></label><label>\u062A\u0644\u0641\u0646<input data-f="phone" inputmode="tel" class="ltr${c.phone ? " filled" : ""}" value="${esc(c.phone || "")}"></label></div>
-      <label>\u0622\u062F\u0631\u0633<input data-f="address"${fc(c.address)} value="${esc(c.address || "")}"></label>
-      <label>\u0645\u062F\u06CC\u0631<input data-f="manager"${fc(c.manager)} value="${esc(c.manager || "")}" placeholder="\u062F\u06A9\u062A\u0631 \u2026"></label>
-      ${c.confidence ? `<div class="meta">\u0627\u0637\u0645\u06CC\u0646\u0627\u0646 \u0627\u0637\u0644\u0627\u0639\u0627\u062A: ${esc(c.confidence)}</div>` : ""}
-      <div class="actions"><button class="btn small danger" data-act="delClinic">\u062D\u0630\u0641 \u0645\u0631\u06A9\u0632</button></div></div></details>
-    <details class="sub" data-sub="note"${sub("note")}><summary><span>\u06CC\u0627\u062F\u062F\u0627\u0634\u062A${c.notes ? '<i class="dot"></i>' : ""}</span><span class="chev"></span></summary><div class="in">
-      <textarea data-f="notes" rows="3"${fc(c.notes)} placeholder="\u062E\u0644\u0627\u0635\u0647\u200C\u06CC \u0648\u06CC\u0632\u06CC\u062A\u060C \u0646\u0638\u0631 \u062F\u06A9\u062A\u0631\u2026">${esc(c.notes || "")}</textarea></div></details>
+    ${c.phone ? `<div class="prow"><span class="phone">${esc(c.phone)}</span>${/\d/.test(c.phone) ? `<button class="btn small" data-act="copy" data-v="${esc(c.phone)}">کپی</button>` : ""}</div>` : ""}
+    <div class="sec">${c.lastVisit ? `<div class="mline">آخرین ویزیت: ${fa(c.lastVisit)}</div>` : ""}${c.followUp ? `<div class="mline ${due ? "due" : ""}">پیگیری بعدی: ${fa(c.followUp)}${due ? " (گذشته)" : ""}</div>` : ""}${sum.length ? "" : '<div class="mline">هنوز تحویلی ثبت نشده.</div>'}
+      <button class="btn primary big" data-cid="${esc(id)}" style="margin-top:8px">ثبت تحویل و پیگیری</button></div>
+    <details class="sub" data-sub="info"${sub("info")}><summary><span>اطلاعات مرکز</span><span class="chev"></span></summary><div class="in">
+      <label>نام مرکز<input data-f="name"${fc(c.name)} value="${esc(c.name || "")}"></label>
+      <div class="grid2"><label>منطقه<input data-f="district"${fc(c.district)} value="${esc(c.district || "")}"></label><label>تلفن<input data-f="phone" inputmode="tel" class="ltr${c.phone ? " filled" : ""}" value="${esc(c.phone || "")}"></label></div>
+      <label>آدرس<input data-f="address"${fc(c.address)} value="${esc(c.address || "")}"></label>
+      <label>مدیر<input data-f="manager"${fc(c.manager)} value="${esc(c.manager || "")}" placeholder="دکتر …"></label>
+      ${c.confidence ? `<div class="meta">اطمینان اطلاعات: ${esc(c.confidence)}</div>` : ""}
+      <div class="actions"><button class="btn small danger" data-act="delClinic">حذف مرکز</button></div></div></details>
+    <details class="sub" data-sub="note"${sub("note")}><summary><span>یادداشت${c.notes ? '<i class="dot"></i>' : ""}</span><span class="chev"></span></summary><div class="in">
+      <textarea data-f="notes" rows="3"${fc(c.notes)} placeholder="خلاصه\u200Cی ویزیت، نظر دکتر…">${esc(c.notes || "")}</textarea></div></details>
   </div></details>`;
   }
   function followRow(c) {
     const ds = dels(c).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    return `<div class="frow"><div class="fhead"><div><b>${esc(c.name)}</b><div class="faddr">${esc(c.address || c.district || "\u0622\u062F\u0631\u0633 \u062B\u0628\u062A \u0646\u0634\u062F\u0647")}</div></div><span class="pill s-${esc(c.status || "new")}">${STATUS[c.status || "new"]}</span></div>
-  ${ds.length ? `<div class="fship"><h4>\u0645\u062D\u0645\u0648\u0644\u0647\u200C\u06CC \u062A\u062D\u0648\u06CC\u0644\u06CC / \u0633\u0641\u0627\u0631\u0634</h4>${ds.map((d) => `<div class="drow"><span><span class="k k-${esc(d.kind)}">${KIND[d.kind] || ""}</span>${esc(d.product)}: ${faNum(d.qty)} ${esc(d.unit)}</span><small>${fa(d.date)}</small></div>`).join("")}</div>` : ""}
-  <div class="ffoot"><small>${c.followUp ? "\u067E\u06CC\u06AF\u06CC\u0631\u06CC: " + fa(c.followUp) : "\u062A\u0627\u0631\u06CC\u062E \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647"}</small><span style="display:flex;gap:6px">${mTel(c)}<button class="btn small" data-cid="${esc(c.id)}">\u062B\u0628\u062A \u0648 \u067E\u06CC\u06AF\u06CC\u0631\u06CC</button></span></div></div>`;
+    return `<div class="frow"><div class="fhead"><div><b>${esc(c.name)}</b><div class="faddr">${esc(c.address || c.district || "آدرس ثبت نشده")}</div></div><span class="pill s-${esc(c.status || "new")}">${STATUS[c.status || "new"]}</span></div>
+  ${ds.length ? `<div class="fship"><h4>محموله\u200Cی تحویلی / سفارش</h4>${ds.map((d) => `<div class="drow"><span><span class="k k-${esc(d.kind)}">${KIND[d.kind] || ""}</span>${esc(d.product)}: ${faNum(d.qty)} ${esc(d.unit)}</span><small>${fa(d.date)}</small></div>`).join("")}</div>` : ""}
+  <div class="ffoot"><small>${c.followUp ? "پیگیری: " + fa(c.followUp) : "تاریخ پیگیری ثبت نشده"}</small><span style="display:flex;gap:6px">${mTel(c)}<button class="btn small" data-cid="${esc(c.id)}">ثبت و پیگیری</button></span></div></div>`;
   }
   function fuGroups() {
     const t = today(), g = {};
@@ -1044,20 +1059,20 @@ function startApp() {
   }
   function fuRow(G) {
     const t = today(), { c, ds, cd } = G, d0 = ds[0], ev = Number(d0.every) || 7, late = daysBetween(cd, t), since = daysBetween(d0.date, t);
-    const items = ds.map((d) => `${esc(d.product)} ${faNum(d.qty)} ${esc(d.unit)}`).join("\u060C ");
+    const items = ds.map((d) => `${esc(d.product)} ${faNum(d.qty)} ${esc(d.unit)}`).join("، ");
     const last = ds.flatMap((d) => d.checks || []).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const ids = ds.map((d) => d.id).join(",");
-    return `<div class="frow" data-id="${esc(c.id)}"><div class="fhead"><div><b>${esc(c.name)}</b><div class="faddr">\u0627\u0645\u0627\u0646\u06CC: ${items}</div></div><span class="pill s-waiting">${late > 0 ? faNum(late) + " \u0631\u0648\u0632 \u0639\u0642\u0628" : "\u0627\u0645\u0631\u0648\u0632"}</span></div>
-  <div class="mline">\u062A\u062D\u0648\u06CC\u0644 ${fa(d0.date)}\u060C ${faNum(since)} \u0631\u0648\u0632 \u067E\u06CC\u0634${d0.due ? "\u060C \u062A\u0633\u0648\u06CC\u0647 \u062A\u0627 " + fa(d0.due) : ""}</div>${last ? `<div class="mline">\u0622\u062E\u0631\u06CC\u0646 \u067E\u06CC\u06AF\u06CC\u0631\u06CC ${fa(last.date)}${last.note ? ": " + esc(last.note) : ""}</div>` : ""}
-  <input data-fn placeholder="\u0646\u062A\u06CC\u062C\u0647\u200C\u06CC \u067E\u06CC\u06AF\u06CC\u0631\u06CC (\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC)" style="margin-block:6px">
-  <div class="ffoot"><span class="chips"><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="7" aria-pressed="${ev === 7}">\u0647\u0631 \u06F1 \u0647\u0641\u062A\u0647</button><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="14" aria-pressed="${ev === 14}">\u0647\u0631 \u06F2 \u0647\u0641\u062A\u0647</button></span><span style="display:flex;gap:6px">${mTel(c)}<button class="btn primary small" data-act="fuDone" data-dids="${ids}">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F</button></span></div></div>`;
+    return `<div class="frow" data-id="${esc(c.id)}"><div class="fhead"><div><b>${esc(c.name)}</b><div class="faddr">امانی: ${items}</div></div><span class="pill s-waiting">${late > 0 ? faNum(late) + " روز عقب" : "امروز"}</span></div>
+  <div class="mline">تحویل ${fa(d0.date)}، ${faNum(since)} روز پیش${d0.due ? "، تسویه تا " + fa(d0.due) : ""}</div>${last ? `<div class="mline">آخرین پیگیری ${fa(last.date)}${last.note ? ": " + esc(last.note) : ""}</div>` : ""}
+  <input data-fn placeholder="نتیجه\u200Cی پیگیری (اختیاری)" style="margin-block:6px">
+  <div class="ffoot"><span class="chips"><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="7" aria-pressed="${ev === 7}">هر ۱ هفته</button><button class="chip2" data-act="fuEvery" data-dids="${ids}" data-n="14" aria-pressed="${ev === 14}">هر ۲ هفته</button></span><span style="display:flex;gap:6px">${mTel(c)}<button class="btn primary small" data-act="fuDone" data-dids="${ids}">پیگیری انجام شد</button></span></div></div>`;
   }
-  const RES_O = ["\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0634\u062F", "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0645\u0631\u0627\u062C\u0639\u0647", "\u0633\u0641\u0627\u0631\u0634 \u0645\u062C\u062F\u062F", "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062C\u062F\u062F", "\u0645\u0646\u062A\u0638\u0631 \u062A\u0635\u0645\u06CC\u0645", "\u062C\u0648\u0627\u0628 \u0646\u062F\u0627\u062F", "\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC"];
-  const RES_C = ["\u0648\u06CC\u0632\u06CC\u062A \u0634\u062F", "\u062A\u0645\u0627\u0633 \u06AF\u0631\u0641\u062A\u0645\u060C \u062C\u0648\u0627\u0628 \u062F\u0627\u062F", "\u062C\u0648\u0627\u0628 \u0646\u062F\u0627\u062F", "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0645\u0631\u0627\u062C\u0639\u0647", "\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC"];
-  const RES_P = ["\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0634\u062F", "\u0645\u0646\u062A\u0638\u0631 \u062A\u0635\u0645\u06CC\u0645", "\u0633\u0641\u0627\u0631\u0634 \u0642\u0637\u0639\u06CC \u0634\u062F", "\u062C\u0648\u0627\u0628 \u0646\u062F\u0627\u062F", "\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC"];
-  const SLOTS = ["\u0635\u0628\u062D", "\u0638\u0647\u0631", "\u0639\u0635\u0631"];
-  const OFFS = [["", "\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u06CC\u062E"], ["3", "\u06F3 \u0631\u0648\u0632"], ["7", "\u06F1 \u0647\u0641\u062A\u0647"], ["14", "\u06F2 \u0647\u0641\u062A\u0647"], ["30", "\u06F1 \u0645\u0627\u0647"]];
-  const FUCATS = [["consign", "\u0627\u0645\u0627\u0646\u06CC"], ["cash", "\u0646\u0642\u062F\u06CC"], ["check", "\u0686\u06A9\u06CC"], ["proforma", "\u067E\u06CC\u0634\u200C\u0641\u0627\u06A9\u062A\u0648\u0631"], ["sample", "\u0646\u0645\u0648\u0646\u0647"], ["consult", "\u0645\u0634\u0627\u0648\u0631\u0647"], ["tech", "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0641\u0646\u06CC"], ["visit", "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0648\u06CC\u0632\u06CC\u062A"], ["other", "\u0633\u0627\u06CC\u0631 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627"]];
+  const RES_O = ["پیگیری شد", "نیاز به مراجعه", "سفارش مجدد", "درخواست مجدد", "منتظر تصمیم", "جواب نداد", "قطع همکاری"];
+  const RES_C = ["ویزیت شد", "تماس گرفتم، جواب داد", "جواب نداد", "نیاز به مراجعه", "قطع همکاری"];
+  const RES_P = ["پیگیری شد", "منتظر تصمیم", "سفارش قطعی شد", "جواب نداد", "قطع همکاری"];
+  const SLOTS = ["صبح", "ظهر", "عصر"];
+  const OFFS = [["", "بدون تاریخ"], ["3", "۳ روز"], ["7", "۱ هفته"], ["14", "۲ هفته"], ["30", "۱ ماه"]];
+  const FUCATS = [["consign", "امانی"], ["cash", "نقدی"], ["check", "چکی"], ["proforma", "پیش\u200Cفاکتور"], ["sample", "نمونه"], ["consult", "مشاوره"], ["tech", "درخواست فنی"], ["visit", "نیاز به ویزیت"], ["other", "سایر درخواست\u200Cها"]];
   function fuItems() {
     const out = [];
     state.clinics.forEach((c) => {
@@ -1086,9 +1101,9 @@ function startApp() {
   }
   function fuBanner(it) {
     const l = fuLast(it), t = today();
-    if (isFol(it)) return `<div class="fstat ok"><div class="fs1"><b>\u2713 \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0634\u062F</b><span>${fa(l.date)}</span></div><div class="fs2"><span>\u0646\u062A\u06CC\u062C\u0647: ${esc(l.res)}${l.note ? " \xB7 " + esc(l.note) : ""}</span><span class="fnx">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0639\u062F\u06CC: <b>${it.due ? fa(it.due) : "\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u06CC\u062E"}</b></span></div></div>`;
-    if (it.due && it.due <= t) return `<div class="fstat late"><div class="fs1"><b>\u23F0 \u0645\u0646\u062A\u0638\u0631 \u067E\u06CC\u06AF\u06CC\u0631\u06CC</b><span>${fa(it.due)}</span></div>${l ? `<div class="fs2"><span>\u0622\u062E\u0631\u06CC\u0646 \u067E\u06CC\u06AF\u06CC\u0631\u06CC ${fa(l.date)}: ${esc(l.res)}</span></div>` : ""}</div>`;
-    return `<div class="fstat new"><div class="fs1"><b>\u0647\u0646\u0648\u0632 \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0646\u0634\u062F\u0647</b>${it.due ? `<span>${fa(it.due)}</span>` : ""}</div></div>`;
+    if (isFol(it)) return `<div class="fstat ok"><div class="fs1"><b>✓ پیگیری شد</b><span>${fa(l.date)}</span></div><div class="fs2"><span>نتیجه: ${esc(l.res)}${l.note ? " \xB7 " + esc(l.note) : ""}</span><span class="fnx">پیگیری بعدی: <b>${it.due ? fa(it.due) : "بدون تاریخ"}</b></span></div></div>`;
+    if (it.due && it.due <= t) return `<div class="fstat late"><div class="fs1"><b>⏰ منتظر پیگیری</b><span>${fa(it.due)}</span></div>${l ? `<div class="fs2"><span>آخرین پیگیری ${fa(l.date)}: ${esc(l.res)}</span></div>` : ""}</div>`;
+    return `<div class="fstat new"><div class="fs1"><b>هنوز پیگیری نشده</b>${it.due ? `<span>${fa(it.due)}</span>` : ""}</div></div>`;
   }
   function isFol(it) {
     const hs = it.kind === "order" ? it.G.ls.flatMap((d) => d.checks || []) : it.kind === "req" ? it.r.log || [] : it.c.log || [];
@@ -1100,14 +1115,14 @@ function startApp() {
     else if (it.kind === "req") hs = it.r.log || [];
     else hs = it.c.log || [];
     hs = hs.filter((x) => x.res).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
-    return hs.length ? '<div class="fhist">' + hs.map((x) => `<div class="mline">${fa(x.date)}: ${esc(x.res)}${x.note ? " \xB7 " + esc(x.note) : ""}${x.next ? " \u2190 \u0628\u0639\u062F\u06CC " + fa(x.next) : ""}</div>`).join("") + "</div>" : "";
+    return hs.length ? '<div class="fhist">' + hs.map((x) => `<div class="mline">${fa(x.date)}: ${esc(x.res)}${x.note ? " \xB7 " + esc(x.note) : ""}${x.next ? " ← بعدی " + fa(x.next) : ""}</div>`).join("") + "</div>" : "";
   }
   function fuPanel(it) {
-    const F = state.fuF[it.key] || (state.fuF[it.key] = { res: "", off: "", slot: "\u0635\u0628\u062D", other: false });
+    const F = state.fuF[it.key] || (state.fuF[it.key] = { res: "", off: "", slot: "صبح", other: false });
     let h = `<div class="fupanel" data-fk="${esc(it.key)}">` + fuBanner(it);
     if (it.kind === "order") {
       const G = it.G, S = gStats(G), D = G.d0;
-      h += `<div class="finv"><div class="fih"><b>${KIND[D.kind] || ""} ${D.invoiceNo ? esc(D.invoiceNo) : "(\u0628\u062F\u0648\u0646 \u0641\u0627\u06A9\u062A\u0648\u0631)"}</b><span>${fa(D.date)}</span><span class="gtot">${S.tot ? fmt(S.tot) + " \u062A\u0648\u0645\u0627\u0646" : ""}</span></div>${G.ls.map((d) => `<div class="gl"><span>${esc(d.product)}${d.packName ? " \xB7 " + esc(d.packName) : ""}</span><b>${faNum(d.qty)} ${esc(d.unit)}</b></div>`).join("")}${S.money ? `<div class="mline">\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC ${fmt(S.paidT)} \xB7 \u0645\u0627\u0646\u062F\u0647 ${fmt(S.rem)} \u062A\u0648\u0645\u0627\u0646</div>` : ""}${D.due ? `<div class="mline">\u0633\u0631\u0631\u0633\u06CC\u062F ${fa(D.due)}</div>` : ""}</div>`;
+      h += `<div class="finv"><div class="fih"><b>${KIND[D.kind] || ""} ${D.invoiceNo ? esc(D.invoiceNo) : "(بدون فاکتور)"}</b><span>${fa(D.date)}</span><span class="gtot">${S.tot ? fmt(S.tot) + " تومان" : ""}</span></div>${G.ls.map((d) => `<div class="gl"><span>${esc(d.product)}${d.packName ? " \xB7 " + esc(d.packName) : ""}</span><b>${faNum(d.qty)} ${esc(d.unit)}</b></div>`).join("")}${S.money ? `<div class="mline">دریافتی ${fmt(S.paidT)} \xB7 مانده ${fmt(S.rem)} تومان</div>` : ""}${D.due ? `<div class="mline">سررسید ${fa(D.due)}</div>` : ""}</div>`;
     } else if (it.kind === "req") {
       const r = it.r;
       h += `<div class="finv"><div class="fih"><b>${RTYPE[r.type === "sheet" ? "tech" : r.type] || RTYPE.other}</b><span>${r.createdAt ? fa(String(r.createdAt).slice(0, 10)) : ""}</span></div>${r.note ? `<div class="mline">${esc(r.note)}</div>` : ""}${r.contact ? `<div class="mline ltr">${esc(r.contact)}</div>` : ""}</div>`;
@@ -1117,38 +1132,38 @@ function startApp() {
     }
     if (it.kind === "order") {
       const G = it.G, sf = F.sold || {};
-      h += `<details class="fmore"${F.more ? " open" : ""}><summary data-more="1">\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0628\u06CC\u0634\u062A\u0631 \xB7 \u0641\u0631\u0648\u0634 \u062A\u0627 \u0627\u0645\u0631\u0648\u0632</summary><div class="fmt"><div class="fmh"><span>\u06A9\u0627\u0644\u0627</span><span>\u062A\u062D\u0648\u06CC\u0644</span><span>\u0641\u0631\u0648\u0634\u200C\u0631\u0641\u062A\u0647</span><span>\u0645\u0627\u0646\u062F\u0647</span></div>${G.ls.map((d) => {
+      h += `<details class="fmore"${F.more ? " open" : ""}><summary data-more="1">اطلاعات بیشتر \xB7 فروش تا امروز</summary><div class="fmt"><div class="fmh"><span>کالا</span><span>تحویل</span><span>فروش\u200Cرفته</span><span>مانده</span></div>${G.ls.map((d) => {
         const v = sf[d.id] !== void 0 ? sf[d.id] : d.soldSoFar != null ? d.soldSoFar : "", sv = Number(v) || 0;
-        return `<div class="fmr"><span>${esc(d.product)}</span><span>${faNum(d.qty)}</span><input data-fs="${esc(d.id)}" type="number" min="0" max="${d.qty}" inputmode="numeric" placeholder="\u06F0" value="${esc(v)}"><b>${faNum(Math.max(0, Number(d.qty) - sv))}</b></div>`;
+        return `<div class="fmr"><span>${esc(d.product)}</span><span>${faNum(d.qty)}</span><input data-fs="${esc(d.id)}" type="number" min="0" max="${d.qty}" inputmode="numeric" placeholder="۰" value="${esc(v)}"><b>${faNum(Math.max(0, Number(d.qty) - sv))}</b></div>`;
       }).join("")}<div class="fmn">${(() => {
         const at = G.ls.map((d) => d.soldAt).filter(Boolean).sort().pop();
-        return at ? "\u0622\u062E\u0631\u06CC\u0646 \u062B\u0628\u062A \u0641\u0631\u0648\u0634: " + fa(at) : "\u0641\u0631\u0648\u0634\u200C\u0631\u0641\u062A\u0647 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646 \u062A\u0627 \u0628\u0627 \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u062B\u0628\u062A \u0634\u0648\u062F";
+        return at ? "آخرین ثبت فروش: " + fa(at) : "فروش\u200Cرفته را وارد کن تا با پیگیری ثبت شود";
       })()}</div></div></details>`;
     }
     const opts = it.cat === "proforma" ? RES_P : it.kind === "center" ? RES_C : RES_O;
-    h += `<label>\u0646\u062A\u06CC\u062C\u0647\u200C\u06CC \u067E\u06CC\u06AF\u06CC\u0631\u06CC<select data-fu="res"><option value="">\u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u2026</option>${opts.map((o) => `<option${F.res === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>
-  <div class="fld"><div class="lh"><span>\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0639\u062F\u06CC</span></div><div class="chips">${OFFS.map(([n, l]) => `<button type="button" class="chip2" data-act="fuOff" data-n="${n}" aria-pressed="${!F.other && F.off === n}">${l}</button>`).join("")}<button type="button" class="chip2" data-act="fuOther" aria-pressed="${F.other}">\u062A\u0627\u0631\u06CC\u062E \u062F\u06CC\u06AF\u0631</button></div>${F.other ? `<div class="jw3">${jpick("", today())}</div>` : ""}</div>
-  <div class="grid2"><label>\u0646\u0648\u0628\u062A<select data-fu="slot">${SLOTS.map((s) => `<option${F.slot === s ? " selected" : ""}>${s}</option>`).join("")}</select></label><label>\u062A\u0648\u0636\u06CC\u062D<input data-fu="note" placeholder="\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC" value="${esc(F.note || "")}"></label></div>
-  <div class="fubtns"><button class="btn primary" data-act="fuSave" data-key="${esc(it.key)}">\u062B\u0628\u062A</button>${(it.kind === "order" || it.kind === "center") && getC(it.cid) && getC(it.cid).phone ? mTel(getC(it.cid)) : ""}</div></div>`;
+    h += `<label>نتیجه\u200Cی پیگیری<select data-fu="res"><option value="">انتخاب کن…</option>${opts.map((o) => `<option${F.res === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>
+  <div class="fld"><div class="lh"><span>پیگیری بعدی</span></div><div class="chips">${OFFS.map(([n, l]) => `<button type="button" class="chip2" data-act="fuOff" data-n="${n}" aria-pressed="${!F.other && F.off === n}">${l}</button>`).join("")}<button type="button" class="chip2" data-act="fuOther" aria-pressed="${F.other}">تاریخ دیگر</button></div>${F.other ? `<div class="jw3">${jpick("", today())}</div>` : ""}</div>
+  <div class="grid2"><label>نوبت<select data-fu="slot">${SLOTS.map((s) => `<option${F.slot === s ? " selected" : ""}>${s}</option>`).join("")}</select></label><label>توضیح<input data-fu="note" placeholder="اختیاری" value="${esc(F.note || "")}"></label></div>
+  <div class="fubtns"><button class="btn primary" data-act="fuSave" data-key="${esc(it.key)}">ثبت</button>${(it.kind === "order" || it.kind === "center") && getC(it.cid) && getC(it.cid).phone ? mTel(getC(it.cid)) : ""}</div></div>`;
     return h;
   }
   function fuNewForm() {
     const F = state.fuN || (state.fuN = {});
-    return `<form class="formbox" id="fuNewForm"><label>\u0645\u0631\u06A9\u0632 (\u0627\u0632 \u0644\u06CC\u0633\u062A \u0645\u0631\u0627\u06A9\u0632)<select id="n-center" required><option value="">\u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0631\u06A9\u0632\u2026</option>${state.clinics.map((c) => `<option value="${esc(c.id)}"${state.fuCenter === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
-  <label>\u0646\u0648\u0639<select id="n-type"><optgroup label="\u062F\u0631\u062E\u0648\u0627\u0633\u062A"><option value="req:sample">\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0633\u0645\u067E\u0644</option><option value="req:consult">\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u0634\u0627\u0648\u0631\u0647</option><option value="req:visit">\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0648\u06CC\u0632\u06CC\u062A</option><option value="req:tech">\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0641\u0646\u06CC</option><option value="req:other">\u0633\u0627\u06CC\u0631 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627</option></optgroup><optgroup label="\u0646\u062A\u06CC\u062C\u0647\u200C\u06CC \u062A\u0645\u0627\u0633"><option value="call:\u062C\u0648\u0627\u0628 \u062F\u0627\u062F">\u062A\u0645\u0627\u0633 \u06AF\u0631\u0641\u062A\u0645\u060C \u062C\u0648\u0627\u0628 \u062F\u0627\u062F</option><option value="call:\u062C\u0648\u0627\u0628 \u0646\u062F\u0627\u062F">\u062C\u0648\u0627\u0628 \u0646\u062F\u0627\u062F</option><option value="call:\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0648\u06CC\u0632\u06CC\u062A">\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0648\u06CC\u0632\u06CC\u062A</option><option value="call:\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC">\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC</option></optgroup></select></label>
-  <label>\u062A\u0648\u0636\u06CC\u062D<textarea id="n-note" rows="2"></textarea></label>
-  <div class="actions"><button class="btn primary" type="submit">\u0630\u062E\u06CC\u0631\u0647</button><button class="btn" type="button" data-act="cancelForm">\u0627\u0646\u0635\u0631\u0627\u0641</button></div></form>`;
+    return `<form class="formbox" id="fuNewForm"><label>مرکز (از لیست مراکز)<select id="n-center" required><option value="">انتخاب مرکز…</option>${state.clinics.map((c) => `<option value="${esc(c.id)}"${state.fuCenter === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+  <label>نوع<select id="n-type"><optgroup label="درخواست"><option value="req:sample">درخواست سمپل</option><option value="req:consult">درخواست مشاوره</option><option value="req:visit">درخواست ویزیت</option><option value="req:tech">درخواست فنی</option><option value="req:other">سایر درخواست\u200Cها</option></optgroup><optgroup label="نتیجه\u200Cی تماس"><option value="call:جواب داد">تماس گرفتم، جواب داد</option><option value="call:جواب نداد">جواب نداد</option><option value="call:نیاز به ویزیت">نیاز به ویزیت</option><option value="call:قطع همکاری">قطع همکاری</option></optgroup></select></label>
+  <label>توضیح<textarea id="n-note" rows="2"></textarea></label>
+  <div class="actions"><button class="btn primary" type="submit">ذخیره</button><button class="btn" type="button" data-act="cancelForm">انصراف</button></div></form>`;
   }
   function viewToday() {
     const t = today(), all = fuItems(), dueI = all.filter((i) => i.due && i.due <= t);
     const row = (i, pn = true) => {
       const late = i.due && i.due <= t;
-      const tag = i.kind === "order" ? fa(i.G.d0.date) : i.kind === "req" ? RTYPE[i.r.type === "sheet" ? "tech" : i.r.type] || "\u0633\u0627\u06CC\u0631" : "";
-      return `<div class="frowx"><button class="fubtn" data-act="fuOpen" data-key="${esc(i.key)}" aria-expanded="${state.fuOpen === i.key}"><span class="fn">${esc(i.name)}</span><span class="ft">${tag ? `<small>${tag}</small>` : ""}${late ? `<span class="pill s-waiting">${i.due < t ? faNum(daysBetween(i.due, t)) + " \u0631\u0648\u0632 \u0639\u0642\u0628" : "\u0627\u0645\u0631\u0648\u0632"}</span>` : ""}</span></button>${pn && state.fuOpen === i.key ? fuPanel(i) : ""}</div>`;
+      const tag = i.kind === "order" ? fa(i.G.d0.date) : i.kind === "req" ? RTYPE[i.r.type === "sheet" ? "tech" : i.r.type] || "سایر" : "";
+      return `<div class="frowx"><button class="fubtn" data-act="fuOpen" data-key="${esc(i.key)}" aria-expanded="${state.fuOpen === i.key}"><span class="fn">${esc(i.name)}</span><span class="ft">${tag ? `<small>${tag}</small>` : ""}${late ? `<span class="pill s-waiting">${i.due < t ? faNum(daysBetween(i.due, t)) + " روز عقب" : "امروز"}</span>` : ""}</span></button>${pn && state.fuOpen === i.key ? fuPanel(i) : ""}</div>`;
     };
     const ft = state.fuTab || "sched";
-    let h = `<div class="topact"><button class="btn primary big" data-act="newFu">+ \u062B\u0628\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u06CC\u0627 \u0646\u062A\u06CC\u062C\u0647\u200C\u06CC \u062A\u0645\u0627\u0633</button></div>` + (state.showForm === "fuNew" ? fuNewForm() : "");
-    h += `<div class="seg" role="group"><button data-act="fuTab" data-v="sched" aria-pressed="${ft === "sched"}">\u0628\u0631\u0646\u0627\u0645\u0647\u200C\u06CC \u067E\u06CC\u06AF\u06CC\u0631\u06CC</button><button data-act="fuTab" data-v="cats" aria-pressed="${ft === "cats"}">\u0645\u0631\u0627\u06A9\u0632</button></div>`;
+    let h = `<div class="topact"><button class="btn primary big" data-act="newFu">+ ثبت درخواست یا نتیجه\u200Cی تماس</button></div>` + (state.showForm === "fuNew" ? fuNewForm() : "");
+    h += `<div class="seg" role="group"><button data-act="fuTab" data-v="sched" aria-pressed="${ft === "sched"}">برنامه\u200Cی پیگیری</button><button data-act="fuTab" data-v="cats" aria-pressed="${ft === "cats"}">مراکز</button></div>`;
     if (ft === "sched") {
       const cl2 = [];
       state.clinics.forEach((c) => groupsOf(c).forEach((G) => {
@@ -1158,7 +1173,7 @@ function startApp() {
         }
       }));
       const act = all.filter((i) => i.kind !== "req" || i.due || true).sort((a, b) => (a.due ? 0 : 1) - (b.due ? 0 : 1) || String(a.due).localeCompare(String(b.due)));
-      const what = (i) => i.kind === "order" ? (i.G.d0.kind === "sale" ? i.G.d0.pay === "check" ? "\u0641\u0631\u0648\u0634 \u0686\u06A9\u06CC" : "\u0641\u0631\u0648\u0634 \u0646\u0642\u062F\u06CC" : i.G.d0.kind === "proforma" && i.G.d0.pre ? "\u067E\u06CC\u0634\u200C\u0641\u0631\u0648\u0634" : KIND[i.G.d0.kind] || "") + " \xB7 " + i.G.ls.map((d) => d.product + " " + faNum(d.qty) + " " + d.unit).slice(0, 2).join("\u060C ") : i.kind === "req" ? RTYPE[i.r.type === "sheet" ? "tech" : i.r.type] || "\u062F\u0631\u062E\u0648\u0627\u0633\u062A" : "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0648\u06CC\u0632\u06CC\u062A";
+      const what = (i) => i.kind === "order" ? (i.G.d0.kind === "sale" ? i.G.d0.pay === "check" ? "فروش چکی" : "فروش نقدی" : i.G.d0.kind === "proforma" && i.G.d0.pre ? "پیش\u200Cفروش" : KIND[i.G.d0.kind] || "") + " \xB7 " + i.G.ls.map((d) => d.product + " " + faNum(d.qty) + " " + d.unit).slice(0, 2).join("، ") : i.kind === "req" ? RTYPE[i.r.type === "sheet" ? "tech" : i.r.type] || "درخواست" : "نیاز به ویزیت";
       const grp = (l) => {
         const m = /* @__PURE__ */ new Map();
         l.forEach((i) => {
@@ -1170,17 +1185,17 @@ function startApp() {
       };
       const rw = (g) => {
         const late = g.due && g.due <= t, op = state.fuOpen === g.key || g.its.some((x) => x.key === state.fuOpen);
-        return `<div class="frowx"><button class="fubtn sch" data-act="fuOpen" data-key="${esc(g.key)}" aria-expanded="${op}"><span class="fn">${esc(g.name)}<small>${g.its.map((x) => esc(what(x))).join(" \u2039 ")}</small></span><span class="ft">${g.its.every(isFol) ? '<span class="pill s-ordered">\u2713 \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0634\u062F</span>' : ""}${g.due ? `<span class="pill ${late ? "s-waiting" : "s-sample"}">${g.its.every(isFol) ? "\u0628\u0639\u062F\u06CC " : ""}${fa(g.due)}</span>` : "<small>\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u06CC\u062E</small>"}</span></button>${op ? `<div class="mgrp">${g.its.map((x) => `<div class="mitem"><div class="mh">${esc(what(x))}${x.kind === "order" ? ` <small>\xB7 \u062A\u0627\u0631\u06CC\u062E \u0633\u0641\u0627\u0631\u0634 ${fa(x.G.d0.date)}</small>` : ""}${x.due ? ` <small>\xB7 \u067E\u06CC\u06AF\u06CC\u0631\u06CC ${fa(x.due)}</small>` : ""}</div>${fuPanel(x)}</div>`).join("")}</div>` : ""}</div>`;
+        return `<div class="frowx"><button class="fubtn sch" data-act="fuOpen" data-key="${esc(g.key)}" aria-expanded="${op}"><span class="fn">${esc(g.name)}<small>${g.its.map((x) => esc(what(x))).join(" ‹ ")}</small></span><span class="ft">${g.its.every(isFol) ? '<span class="pill s-ordered">✓ پیگیری شد</span>' : ""}${g.due ? `<span class="pill ${late ? "s-waiting" : "s-sample"}">${g.its.every(isFol) ? "بعدی " : ""}${fa(g.due)}</span>` : "<small>بدون تاریخ</small>"}</span></button>${op ? `<div class="mgrp">${g.its.map((x) => `<div class="mitem"><div class="mh">${esc(what(x))}${x.kind === "order" ? ` <small>\xB7 تاریخ سفارش ${fa(x.G.d0.date)}</small>` : ""}${x.due ? ` <small>\xB7 پیگیری ${fa(x.due)}</small>` : ""}</div>${fuPanel(x)}</div>`).join("")}</div>` : ""}</div>`;
       };
       const G1 = grp(act), todo = G1.filter((g) => !g.its.every(isFol)), dn = G1.filter((g) => g.its.every(isFol));
-      return h + (todo.length ? `<div class="olist">${todo.map(rw).join("")}</div>` : '<div class="empty">\u0647\u0645\u0647\u200C\u06CC \u067E\u06CC\u06AF\u06CC\u0631\u06CC\u200C\u0647\u0627 \u0627\u0646\u062C\u0627\u0645 \u0634\u062F\u0647 \u{1F389}</div>') + (dn.length ? `<div class="fdiv"><span>\u067E\u06CC\u06AF\u06CC\u0631\u06CC\u200C\u0634\u062F\u0647\u200C\u0647\u0627 \xB7 ${faNum(dn.length)}</span></div><div class="olist">${dn.map((g) => rw(g).replace('class="fubtn sch"', 'class="fubtn sch fol"')).join("")}</div>` : "") + (cl2.length ? `<details class="grp"><summary><h2>\u0622\u0631\u0634\u06CC\u0648 <span class="n">${faNum(grp(cl2).length)}</span></h2><span class="chev"></span></summary><div class="olist">${grp(cl2).map(rw).join("")}</div></details>` : "");
+      return h + (todo.length ? `<div class="olist">${todo.map(rw).join("")}</div>` : '<div class="empty">همه\u200Cی پیگیری\u200Cها انجام شده \u{1F389}</div>') + (dn.length ? `<div class="fdiv"><span>پیگیری\u200Cشده\u200Cها \xB7 ${faNum(dn.length)}</span></div><div class="olist">${dn.map((g) => rw(g).replace('class="fubtn sch"', 'class="fubtn sch fol"')).join("")}</div>` : "") + (cl2.length ? `<details class="grp"><summary><h2>آرشیو <span class="n">${faNum(grp(cl2).length)}</span></h2><span class="chev"></span></summary><div class="olist">${grp(cl2).map(rw).join("")}</div></details>` : "");
     }
-    h += `<details class="grp ${dueI.length ? "glate" : "goff"}" open><summary><h2>\u0627\u0645\u0631\u0648\u0632 \u0648 \u0639\u0642\u0628\u200C\u0627\u0641\u062A\u0627\u062F\u0647 <span class="n${dueI.length ? " nlate" : ""}">${faNum(dueI.length)}</span></h2><span class="chev"></span></summary>${dueI.length ? `<div class="list">${dueI.sort((a, b) => a.due.localeCompare(b.due)).map((i) => row(i).replace('class="fubtn"', 'class="fubtn cen late"')).join("")}</div>` : '<div class="empty">\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0639\u0642\u0628\u200C\u0627\u0641\u062A\u0627\u062F\u0647\u200C\u0627\u06CC \u0646\u062F\u0627\u0631\u06CC\u0645.</div>'}</details>`;
+    h += `<details class="grp ${dueI.length ? "glate" : "goff"}" open><summary><h2>امروز و عقب\u200Cافتاده <span class="n${dueI.length ? " nlate" : ""}">${faNum(dueI.length)}</span></h2><span class="chev"></span></summary>${dueI.length ? `<div class="list">${dueI.sort((a, b) => a.due.localeCompare(b.due)).map((i) => row(i).replace('class="fubtn"', 'class="fubtn cen late"')).join("")}</div>` : '<div class="empty">پیگیری عقب\u200Cافتاده\u200Cای نداریم.</div>'}</details>`;
     const cats = FUCATS.map(([k, l]) => ({ k, l, items: all.filter((i) => i.cat === k) })).filter((x) => x.items.length || !["other", "tech"].includes(x.k));
     cats.sort((x, y) => (y.items.length > 0) - (x.items.length > 0));
     cats.forEach(({ k, l, items }) => {
       const on = items.length > 0;
-      h += `<details class="grp ${on ? "gon" : "goff"}"${items.some((i) => i.key === state.fuOpen) ? " open" : ""}><summary><h2>${l} <span class="n${on ? " non" : ""}">${faNum(items.length)}</span></h2><span class="chev"></span></summary>${on ? `<div class="list">${items.map((i) => row(i, !(i.due && i.due <= t)).replace('class="fubtn"', isFol(i) ? 'class="fubtn cen fol"' : 'class="fubtn cen"')).join("")}</div>` : '<div class="empty">\u0645\u0648\u0631\u062F\u06CC \u0646\u06CC\u0633\u062A.</div>'}</details>`;
+      h += `<details class="grp ${on ? "gon" : "goff"}"${items.some((i) => i.key === state.fuOpen) ? " open" : ""}><summary><h2>${l} <span class="n${on ? " non" : ""}">${faNum(items.length)}</span></h2><span class="chev"></span></summary>${on ? `<div class="list">${items.map((i) => row(i, !(i.due && i.due <= t)).replace('class="fubtn"', isFol(i) ? 'class="fubtn cen fol"' : 'class="fubtn cen"')).join("")}</div>` : '<div class="empty">موردی نیست.</div>'}</details>`;
     });
     return h;
   }
@@ -1204,23 +1219,23 @@ function startApp() {
     const rows = [];
     state.clinics.forEach((c) => dels(c).forEach((d) => rows.push(__spreadProps(__spreadValues({}, d), { clinic: c.name }))));
     rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    let h = '<h2 class="pg">\u062C\u0645\u0639 \u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627</h2>' + totalsHtml();
+    let h = '<h2 class="pg">جمع تحویل\u200Cها</h2>' + totalsHtml();
     const withD = state.clinics.filter((c) => dels(c).length).sort((a, b) => String(dels(b).map((d) => d.date).sort().pop()).localeCompare(String(dels(a).map((d) => d.date).sort().pop())));
     if (withD.length) {
-      h += '<h2 class="pg">\u0628\u0647 \u062A\u0641\u06A9\u06CC\u06A9 \u06A9\u0644\u06CC\u0646\u06CC\u06A9</h2><div class="list">' + withD.map(followRow).join("") + "</div>";
+      h += '<h2 class="pg">به تفکیک کلینیک</h2><div class="list">' + withD.map(followRow).join("") + "</div>";
     }
     return h;
   }
-  const mTel = (c) => c.phone && /\d/.test(c.phone) ? `<a class="tel" href="tel:${esc(String(c.phone).replace(/[^\d+]/g, ""))}" aria-label="\u062A\u0645\u0627\u0633">\u062A\u0645\u0627\u0633</a>` : "";
+  const mTel = (c) => c.phone && /\d/.test(c.phone) ? `<a class="tel" href="tel:${esc(String(c.phone).replace(/[^\d+]/g, ""))}" aria-label="تماس">تماس</a>` : "";
   const mRow = (c, line, pill, cls) => `<div class="xrow mr"><button class="pickbtn" data-cid="${esc(c.id)}"><span class="mcol"><b>${esc(c.name)}</b><small class="sline ${cls || ""}">${line}</small><span class="mp">${pill}</span></span></button>${mTel(c)}</div>`;
   const mSec = (title, arr, fn, empty) => `<div class="xcard"><h2>${title} ${arr.length ? `<span class="n">${faNum(arr.length)}</span>` : ""}</h2>${arr.length ? `<div class="list">${arr.map(fn).join("")}</div>` : `<div class="empty">${empty}</div>`}</div>`;
   function mBlocks(mt, t, keys) {
     const row = mRow, sec = mSec;
     let h = "";
-    if (keys.includes("over")) h += sec("\u067E\u0648\u0644\u200C\u0647\u0627\u06CC \u0633\u0631\u0631\u0633\u06CC\u062F\u06AF\u0630\u0634\u062A\u0647", mt.over, ({ c, d }) => row(c, `${esc(d.product)}\u060C \u0633\u0631\u0631\u0633\u06CC\u062F ${fa(d.due)} (${faNum(daysBetween(d.due, t))} \u0631\u0648\u0632 \u06AF\u0630\u0634\u062A\u0647)`, `<span class="pill s-declined">${fmt(rem(d))}</span>`, "due"), "\u067E\u0648\u0644 \u0633\u0631\u0631\u0633\u06CC\u062F\u06AF\u0630\u0634\u062A\u0647\u200C\u0627\u06CC \u0646\u062F\u0627\u0631\u06CC\u0645.");
-    if (keys.includes("soon")) h += sec("\u0633\u0631\u0631\u0633\u06CC\u062F \u062A\u0627 \u0647\u0641\u062A \u0631\u0648\u0632 \u0622\u06CC\u0646\u062F\u0647", mt.soon, ({ c, d }) => row(c, `${esc(d.product)}\u060C \u0633\u0631\u0631\u0633\u06CC\u062F ${fa(d.due)}`, `<span class="pill s-waiting">${fmt(rem(d))}</span>`), "\u0633\u0631\u0631\u0633\u06CC\u062F \u0646\u0632\u062F\u06CC\u06A9\u06CC \u0646\u062F\u0627\u0631\u06CC\u0645.");
-    if (keys.includes("cons")) h += sec("\u0627\u0645\u0627\u0646\u06CC\u200C\u0647\u0627 \u0628\u0631\u0627\u06CC \u062A\u0633\u0648\u06CC\u0647", mt.cons, ({ c, d }) => row(c, `${esc(d.product)}: ${faNum(d.qty)} ${esc(d.unit)}\u060C \u062A\u0633\u0648\u06CC\u0647 \u062A\u0627 ${fa(d.due)}${d.due < t ? " (\u06AF\u0630\u0634\u062A\u0647)" : ""}`, `<span class="pill s-sample">\u0627\u0645\u0627\u0646\u06CC</span>`, d.due < t ? "due" : ""), "\u0627\u0645\u0627\u0646\u06CC \u062F\u0631 \u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0633\u0648\u06CC\u0647 \u0646\u062F\u0627\u0631\u06CC\u0645.");
-    if (keys.includes("chk")) h += sec("\u0633\u0631\u06A9\u0634\u06CC \u0627\u0632 \u0645\u062D\u0635\u0648\u0644", mt.chk, ({ c, d, cd }) => row(c, `${(d.checks || []).length === 0 ? "\u062A\u0645\u0627\u0633 \u06F7 \u0631\u0648\u0632\u0647" : "\u0633\u0631\u06A9\u0634\u06CC \u06F3\u06F0 \u0631\u0648\u0632\u0647"}\u060C ${esc(d.product)}\u060C \u0645\u0648\u0639\u062F ${fa(cd)}`, `<span class="pill s-visited">${cd <= t ? "\u0627\u0645\u0631\u0648\u0632" : "\u0628\u0647\u200C\u0632\u0648\u062F\u06CC"}</span>`, cd < t ? "due" : ""), "\u0633\u0631\u06A9\u0634\u06CC \u0639\u0642\u0628\u200C\u0627\u0641\u062A\u0627\u062F\u0647\u200C\u0627\u06CC \u0646\u062F\u0627\u0631\u06CC\u0645.");
+    if (keys.includes("over")) h += sec("پول\u200Cهای سررسیدگذشته", mt.over, ({ c, d }) => row(c, `${esc(d.product)}، سررسید ${fa(d.due)} (${faNum(daysBetween(d.due, t))} روز گذشته)`, `<span class="pill s-declined">${fmt(rem(d))}</span>`, "due"), "پول سررسیدگذشته\u200Cای نداریم.");
+    if (keys.includes("soon")) h += sec("سررسید تا هفت روز آینده", mt.soon, ({ c, d }) => row(c, `${esc(d.product)}، سررسید ${fa(d.due)}`, `<span class="pill s-waiting">${fmt(rem(d))}</span>`), "سررسید نزدیکی نداریم.");
+    if (keys.includes("cons")) h += sec("امانی\u200Cها برای تسویه", mt.cons, ({ c, d }) => row(c, `${esc(d.product)}: ${faNum(d.qty)} ${esc(d.unit)}، تسویه تا ${fa(d.due)}${d.due < t ? " (گذشته)" : ""}`, `<span class="pill s-sample">امانی</span>`, d.due < t ? "due" : ""), "امانی در انتظار تسویه نداریم.");
+    if (keys.includes("chk")) h += sec("سرکشی از محصول", mt.chk, ({ c, d, cd }) => row(c, `${(d.checks || []).length === 0 ? "تماس ۷ روزه" : "سرکشی ۳۰ روزه"}، ${esc(d.product)}، موعد ${fa(cd)}`, `<span class="pill s-visited">${cd <= t ? "امروز" : "به\u200Cزودی"}</span>`, cd < t ? "due" : ""), "سرکشی عقب\u200Cافتاده\u200Cای نداریم.");
     return h;
   }
   function totalsHtml() {
@@ -1232,10 +1247,10 @@ function startApp() {
     return Object.keys(m).length ? '<div class="totals">' + Object.entries(m).map(([k, q]) => {
       const [kind, p, u] = k.split("|");
       return `<div class="tot"><b>${faNum(q)}</b> ${esc(u)}<span>${KIND[kind]} ${esc(p)}</span></div>`;
-    }).join("") + "</div>" : '<div class="empty">\u0647\u0646\u0648\u0632 \u062A\u062D\u0648\u06CC\u0644\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647. \u0627\u0632 \u062F\u0627\u062E\u0644 \u06A9\u0627\u0631\u062A \u0647\u0631 \u06A9\u0644\u06CC\u0646\u06CC\u06A9\u060C \xAB\u062A\u062D\u0648\u06CC\u0644 \u0645\u062D\u0635\u0648\u0644\xBB \u0631\u0627 \u067E\u0631 \u06A9\u0646\u06CC\u062F.</div>';
+    }).join("") + "</div>" : '<div class="empty">هنوز تحویلی ثبت نشده. از داخل کارت هر کلینیک، \xABتحویل محصول\xBB را پر کنید.</div>';
   }
   function viewMoney() {
-    if (!state.loaded) return '<div class="empty">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</div>';
+    if (!state.loaded) return '<div class="empty">در حال بارگذاری…</div>';
     const t = today(), mt = moneyTasks();
     let tot = 0, got = 0, left = 0;
     const by = {};
@@ -1249,38 +1264,38 @@ function startApp() {
       }
     }));
     const row = mRow, sec = mSec;
-    let h = `<div class="kpis"><div class="kpi"><b>${fmt(tot)}</b><span>\u06A9\u0644 \u0641\u0631\u0648\u0634 (\u062A\u0648\u0645\u0627\u0646)</span></div><div class="kpi"><b>${fmt(got)}</b><span>\u062F\u0631\u06CC\u0627\u0641\u062A\u200C\u0634\u062F\u0647</span></div><div class="kpi"><b class="${left ? "due" : ""}">${fmt(left)}</b><span>\u0645\u0627\u0646\u062F\u0647</span></div></div>`;
-    h += `<div class="xcard"><h2>\u062C\u0645\u0639 \u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627</h2>${totalsHtml()}<div class="exp"><button class="btn small" data-go="deliv">\u0641\u0647\u0631\u0633\u062A \u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627 \u0628\u0647 \u062A\u0641\u06A9\u06CC\u06A9 \u0645\u0631\u06A9\u0632</button> <button class="btn small" data-go="rep">\u06AF\u0632\u0627\u0631\u0634 \u0645\u0627\u0647\u0627\u0646\u0647 \u0648 \u0627\u06A9\u0633\u0644</button></div></div>`;
+    let h = `<div class="kpis"><div class="kpi"><b>${fmt(tot)}</b><span>کل فروش (تومان)</span></div><div class="kpi"><b>${fmt(got)}</b><span>دریافت\u200Cشده</span></div><div class="kpi"><b class="${left ? "due" : ""}">${fmt(left)}</b><span>مانده</span></div></div>`;
+    h += `<div class="xcard"><h2>جمع تحویل\u200Cها</h2>${totalsHtml()}<div class="exp"><button class="btn small" data-go="deliv">فهرست تحویل\u200Cها به تفکیک مرکز</button> <button class="btn small" data-go="rep">گزارش ماهانه و اکسل</button></div></div>`;
     h += mBlocks(mt, t, ["over", "soon", "cons", "chk"]);
     const debt = state.clinics.filter((c) => by[c.id]).sort((a, b) => by[b.id] - by[a.id]);
-    if (debt.length) h += `<div class="xcard"><h2>\u0645\u0627\u0646\u062F\u0647 \u0628\u0647 \u062A\u0641\u06A9\u06CC\u06A9 \u0645\u0631\u06A9\u0632</h2><div class="list">${debt.map((c) => row(c, esc(c.district || ""), `<span class="pill s-waiting">${fmt(by[c.id])}</span>`)).join("")}</div></div>`;
+    if (debt.length) h += `<div class="xcard"><h2>مانده به تفکیک مرکز</h2><div class="list">${debt.map((c) => row(c, esc(c.district || ""), `<span class="pill s-waiting">${fmt(by[c.id])}</span>`)).join("")}</div></div>`;
     return h;
   }
   function viewRequests() {
     let h = "";
-    h += '<div class="tools"><button class="btn primary" data-act="newReq">+ \u062B\u0628\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A</button></div>';
-    if (state.showForm === "req") h += `<form class="formbox" id="reqForm"><label>\u0645\u0631\u06A9\u0632<select id="r-center"><option value="">\u0627\u0646\u062A\u062E\u0627\u0628 \u0627\u0632 \u0645\u0631\u0627\u06A9\u0632 \u062B\u0628\u062A\u200C\u0634\u062F\u0647</option>${state.clinics.map((c) => `<option value="${esc(c.id)}"${state.reqCenter === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><label>\u06CC\u0627 \u0645\u0631\u06A9\u0632 \u062A\u0627\u0632\u0647: \u0641\u0642\u0637 \u0627\u0633\u0645\u0634 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633<input id="r-name"></label><div class="hint">\u0645\u0631\u06A9\u0632 \u062A\u0627\u0632\u0647 \u062E\u0648\u062F\u06A9\u0627\u0631 \u0628\u0647 \xAB\u0645\u0631\u0627\u06A9\u0632\xBB \u0627\u0636\u0627\u0641\u0647 \u0645\u06CC\u200C\u0634\u0648\u062F.</div>
-    <div class="grid2"><label>\u0646\u0648\u0639<select id="r-type">${Object.entries(RTYPE).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
-    <label>\u0634\u0645\u0627\u0631\u0647 \u062A\u0645\u0627\u0633<input id="r-contact" inputmode="tel" class="ltr"></label></div>
-    <label>\u062A\u0648\u0636\u06CC\u062D<textarea id="r-note" rows="2"></textarea></label>
-    <div class="actions"><button class="btn primary" type="submit">\u0630\u062E\u06CC\u0631\u0647</button><button class="btn" type="button" data-act="cancelForm">\u0627\u0646\u0635\u0631\u0627\u0641</button></div></form>`;
+    h += '<div class="tools"><button class="btn primary" data-act="newReq">+ ثبت درخواست</button></div>';
+    if (state.showForm === "req") h += `<form class="formbox" id="reqForm"><label>مرکز<select id="r-center"><option value="">انتخاب از مراکز ثبت\u200Cشده</option>${state.clinics.map((c) => `<option value="${esc(c.id)}"${state.reqCenter === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><label>یا مرکز تازه: فقط اسمش را بنویس<input id="r-name"></label><div class="hint">مرکز تازه خودکار به \xABمراکز\xBB اضافه می\u200Cشود.</div>
+    <div class="grid2"><label>نوع<select id="r-type">${Object.entries(RTYPE).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+    <label>شماره تماس<input id="r-contact" inputmode="tel" class="ltr"></label></div>
+    <label>توضیح<textarea id="r-note" rows="2"></textarea></label>
+    <div class="actions"><button class="btn primary" type="submit">ذخیره</button><button class="btn" type="button" data-act="cancelForm">انصراف</button></div></form>`;
     const rs = state.requests;
-    if (!state.loaded) h += '<div class="empty">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</div>';
-    else if (!rs.length) h += '<div class="empty">\u0647\u0646\u0648\u0632 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>';
+    if (!state.loaded) h += '<div class="empty">در حال بارگذاری…</div>';
+    else if (!rs.length) h += '<div class="empty">هنوز درخواستی ثبت نشده.</div>';
     else h += '<div class="list">' + rs.map((r) => `<div class="card req ${r.handled ? "done" : ""}" data-rid="${esc(r.id)}">
     <div class="row1"><span class="name">${esc(r.name)}</span><span class="tag">${RTYPE[r.type] || RTYPE.other}</span></div>
-    <div class="meta"><span>\u0645\u0646\u0628\u0639: ${SRC[r.source] || esc(r.source || "")}</span>${r.contact ? `<span class="phone">${esc(r.contact)}</span>` : ""}${r.createdAt ? `<span>${fa(String(r.createdAt).slice(0, 10))}</span>` : ""}</div>
+    <div class="meta"><span>منبع: ${SRC[r.source] || esc(r.source || "")}</span>${r.contact ? `<span class="phone">${esc(r.contact)}</span>` : ""}${r.createdAt ? `<span>${fa(String(r.createdAt).slice(0, 10))}</span>` : ""}</div>
     ${r.note ? `<div>${esc(r.note)}</div>` : ""}
-    <div class="actions"><button class="btn small" data-act="toggleReq">${r.handled ? "\u0628\u0631\u06AF\u0631\u062F\u0627\u0646\u062F\u0646 \u0628\u0647 \u0628\u0627\u0632" : "\u0627\u0646\u062C\u0627\u0645 \u0634\u062F"}</button><button class="btn small" data-act="delReq">\u062D\u0630\u0641</button></div></div>`).join("") + "</div>";
+    <div class="actions"><button class="btn small" data-act="toggleReq">${r.handled ? "برگرداندن به باز" : "انجام شد"}</button><button class="btn small" data-act="delReq">حذف</button></div></div>`).join("") + "</div>";
     return h;
   }
   function render() {
     const m = document.getElementById("main");
     const fid = document.activeElement && document.activeElement.id;
-    const titles = { ledger: "\u062F\u0641\u062A\u0631 \u0641\u0631\u0648\u0634 \u0648 \u067E\u0631\u062F\u0627\u062E\u062A", admin: "\u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0648 \u062F\u0633\u062A\u0631\u0633\u06CC\u200C\u0647\u0627", clinics: "\u0647\u0645\u0647\u200C\u06CC \u0645\u0631\u0627\u06A9\u0632", today: "\u06A9\u0627\u0631\u0647\u0627\u06CC \u0627\u0645\u0631\u0648\u0632", deliv: "\u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627", money: "\u067E\u0648\u0644 \u0648 \u0633\u0631\u06A9\u0634\u06CC", rep: "\u06AF\u0632\u0627\u0631\u0634 \u0645\u0627\u0647\u0627\u0646\u0647", reg: "\u067E\u0631\u0648\u0646\u062F\u0647\u200C\u06CC \u0645\u0631\u06A9\u0632", requests: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627", pick: "\u062B\u0628\u062A: \u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0631\u06A9\u0632", inv: "\u0641\u0627\u06A9\u062A\u0648\u0631 \u0648 \u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644", invnew: "\u0633\u0646\u062F \u062C\u062F\u06CC\u062F", invview: "\u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0633\u0646\u062F", set: "\u0642\u06CC\u0645\u062A\u200C\u0647\u0627 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A" };
+    const titles = { ledger: "دفتر فروش و پرداخت", admin: "کاربران و دسترسی\u200Cها", clinics: "همه\u200Cی مراکز", today: "کارهای امروز", deliv: "تحویل\u200Cها", money: "پول و سرکشی", rep: "گزارش ماهانه", reg: "پرونده\u200Cی مرکز", requests: "درخواست\u200Cها", pick: "ثبت: انتخاب مرکز", inv: "فاکتور و فرم تحویل", invnew: "سند جدید", invview: "پیش\u200Cنمایش سند", set: "قیمت\u200Cها و مشخصات" };
     const TABACT = { home: "home", money: "home", deliv: "home", rep: "home", order: "order", reg: "clinics", clinics: "clinics", today: "today", requests: "today", inv: "inv", invnew: "inv", invview: "inv", set: "inv" };
     const active = TABACT[state.tab] || "";
-    document.getElementById("tiles").innerHTML = [["home", "\u062E\u0627\u0646\u0647"], ["clinics", "\u0645\u0631\u0627\u06A9\u0632"], ["order", "\u0633\u0641\u0627\u0631\u0634\u0627\u062A"], ["today", "\u067E\u06CC\u06AF\u06CC\u0631\u06CC"], ["inv", "\u0641\u0627\u06A9\u062A\u0648\u0631"]].filter((x) => window.__tabOk(x[0])).map(([k, l]) => `<button class="tile" data-tab="${k}" aria-pressed="${active === k}"><b>${l}</b></button>`).join("");
+    document.getElementById("tiles").innerHTML = [["home", "خانه"], ["clinics", "مراکز"], ["order", "سفارشات"], ["today", "پیگیری"], ["inv", "فاکتور"]].filter((x) => window.__tabOk(x[0])).map(([k, l]) => `<button class="tile" data-tab="${k}" aria-pressed="${active === k}"><b>${l}</b></button>`).join("");
     if (window.__syncSide) window.__syncSide(active);
     const topTabs = ["home", "clinics", "order", "today", "inv"];
     const backTo = { reg: "clinics", invnew: "inv", invview: "inv", set: "inv", requests: "today", money: "home", deliv: "home", rep: "home" }[state.tab] || "home";
@@ -1292,7 +1307,7 @@ function startApp() {
       const sh = document.getElementById("sheet"), want = state.showForm === "clinic";
       if (want && !sh.dataset.on) {
         sh.dataset.on = "1";
-        sh.innerHTML = '<div class="sheetbg"><div class="sheet" role="dialog" aria-label="\u0645\u0631\u06A9\u0632"><div class="sh2"><h2>' + (state.editCid ? "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u0631\u06A9\u0632" : "\u0645\u0631\u06A9\u0632 \u062C\u062F\u06CC\u062F") + '</h2><button class="btn small" data-act="cancelForm">\u2715</button></div>' + clinicForm() + "</div></div>";
+        sh.innerHTML = '<div class="sheetbg"><div class="sheet" role="dialog" aria-label="مرکز"><div class="sh2"><h2>' + (state.editCid ? "ویرایش مرکز" : "مرکز جدید") + '</h2><button class="btn small" data-act="cancelForm">✕</button></div>' + clinicForm() + "</div></div>";
       } else if (!want && sh.dataset.on) {
         delete sh.dataset.on;
         sh.innerHTML = "";
@@ -1311,13 +1326,13 @@ function startApp() {
     const c = state.clinics.find((x) => x.id === id);
     if (c) Object.assign(c, patch);
     if (!db) {
-      toast("\u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u062F\u0631 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A");
+      toast("ذخیره\u200Cسازی در این نمایش فعال نیست");
       return;
     }
     try {
       await db.collection("clinics").doc(id).update(patch);
     } catch (e) {
-      toast("\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F: " + (e.message || e.code || "\u062E\u0637\u0627"));
+      toast("ذخیره نشد: " + (e.message || e.code || "خطا"));
     }
   }
   const idOf = (el) => {
@@ -1389,7 +1404,7 @@ function startApp() {
         const mf = f.querySelector(".mfld");
         mf.hidden = k === "sample";
         f.querySelector(".amtl").hidden = k === "consign";
-        f.querySelector(".duel").textContent = k === "consign" ? "\u062A\u0633\u0648\u06CC\u0647 \u062A\u0627" : "\u0633\u0631\u0631\u0633\u06CC\u062F \u067E\u0631\u062F\u0627\u062E\u062A";
+        f.querySelector(".duel").textContent = k === "consign" ? "تسویه تا" : "سررسید پرداخت";
         const cash = f.querySelector(".cash");
         cash.hidden = k === "consign";
         if (k === "consign" && cash.getAttribute("aria-pressed") === "true") {
@@ -1483,12 +1498,12 @@ function startApp() {
     } else if (a === "ordSave") {
       const o = state.ord, c2 = getC(o.cid);
       if (!c2) {
-        toast("\u0645\u0631\u06A9\u0632 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646");
+        toast("مرکز را انتخاب کن");
         return;
       }
       const ls = o.lines.filter((l) => Number(l.qty) > 0);
       if (!ls.length) {
-        toast("\u062A\u0639\u062F\u0627\u062F \u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0631\u062F\u06CC\u0641 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646");
+        toast("تعداد حداقل یک ردیف را وارد کن");
         return;
       }
       const box = t.closest(".ordform");
@@ -1518,7 +1533,7 @@ function startApp() {
       await save(c2.id, patch);
       state.ord = newOrd();
       state.ordOpen = "";
-      toast("\u2713 \u0633\u0641\u0627\u0631\u0634 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062B\u0628\u062A \u0634\u062F");
+      toast("✓ سفارش با موفقیت ثبت شد");
       render();
       window.scrollTo(0, 0);
     } else if (a === "newReq") {
@@ -1531,18 +1546,18 @@ function startApp() {
     } else if (a === "copy") {
       try {
         await navigator.clipboard.writeText(t.dataset.v);
-        toast("\u0634\u0645\u0627\u0631\u0647 \u06A9\u067E\u06CC \u0634\u062F");
+        toast("شماره کپی شد");
       } catch (_) {
-        toast("\u0634\u0645\u0627\u0631\u0647 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u0648 \u06A9\u067E\u06CC \u06A9\u0646\u06CC\u062F");
+        toast("شماره را انتخاب و کپی کنید");
       }
     } else if (a === "visitToday") {
       await save(id, __spreadValues({ lastVisit: today() }, c.status === "new" || !c.status ? { status: "visited" } : {}));
-      toast("\u0648\u06CC\u0632\u06CC\u062A \u0627\u0645\u0631\u0648\u0632 \u062B\u0628\u062A \u0634\u062F");
+      toast("ویزیت امروز ثبت شد");
       render();
     } else if (a === "plus7") {
       const s = addDays(7);
       await save(id, { followUp: s });
-      toast("\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0631\u0627\u06CC " + fa(s));
+      toast("پیگیری برای " + fa(s));
       render();
     } else if (a === "setDate") {
       const iso = addDays(Number(t.dataset.off));
@@ -1562,7 +1577,7 @@ function startApp() {
     } else if (a === "toggleDate") {
       const w = t.closest(".fld").querySelector(".jwrap");
       w.hidden = !w.hidden;
-      t.textContent = w.hidden ? "\u062A\u063A\u06CC\u06CC\u0631 \u062A\u0627\u0631\u06CC\u062E" : "\u0627\u0645\u0631\u0648\u0632";
+      t.textContent = w.hidden ? "تغییر تاریخ" : "امروز";
     } else if (a === "clearDate") {
       await save(id, { [t.dataset.field]: "" });
       render();
@@ -1571,14 +1586,14 @@ function startApp() {
       const kind = f.querySelector('.kbtn[aria-pressed="true"]').dataset.kind;
       const qty = Number(v("qty"));
       if (!(qty > 0)) {
-        toast("\u062A\u0639\u062F\u0627\u062F \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("تعداد را وارد کنید");
         return;
       }
       let product = v("product");
-      if (product === "\u0633\u0627\u06CC\u0631") {
+      if (product === "سایر") {
         product = v("custom").trim();
         if (!product) {
-          toast("\u0627\u0633\u0645 \u0645\u062D\u0635\u0648\u0644 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F");
+          toast("اسم محصول را بنویسید");
           return;
         }
       }
@@ -1608,7 +1623,7 @@ function startApp() {
       if (!c.lastVisit) patch.lastVisit = date;
       await save(id, patch);
       state.addDel.delete(id);
-      toast("\u062A\u062D\u0648\u06CC\u0644 \u062B\u0628\u062A \u0634\u062F");
+      toast("تحویل ثبت شد");
       render();
     } else if (a === "miniT") {
       const key = t.dataset.did + ":" + t.dataset.m;
@@ -1617,30 +1632,30 @@ function startApp() {
     } else if (a === "addPay") {
       const box = t.closest(".mini"), did = t.dataset.did, g = (n) => box.querySelector(`[data-m="${n}"]`), am = Number(g("amount").value);
       if (!(am > 0)) {
-        toast("\u0645\u0628\u0644\u063A \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("مبلغ را وارد کنید");
         return;
       }
       const tot = g("total") ? Number(g("total").value) : 0;
       const d0 = dels(c).find((x) => x.id === did);
       if (!amt(d0) && !(tot > 0)) {
-        toast("\u0645\u0628\u0644\u063A \u06A9\u0644 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("مبلغ کل را وارد کنید");
         return;
       }
       await save(id, { deliveries: updD(c, did, (x) => __spreadProps(__spreadValues(__spreadValues({}, x), tot > 0 ? { amount: tot } : {}), { payments: [...x.payments || [], { id: String(Date.now()), amount: am, date: today() }] })) });
       state.mini.delete(did + ":pay");
-      toast("\u067E\u0631\u062F\u0627\u062E\u062A \u062B\u0628\u062A \u0634\u062F");
+      toast("پرداخت ثبت شد");
       render();
     } else if (a === "doSet") {
       const box = t.closest(".mini"), did = t.dataset.did, g = (n) => box.querySelector(`[data-m="${n}"]`), sold = Number(g("sold").value), tot = Number(g("total").value), days = Number(g("days").value);
       if (!(tot >= 0) || g("total").value === "" || g("sold").value === "") {
-        toast("\u062A\u0639\u062F\u0627\u062F \u0641\u0631\u0648\u0634\u200C\u0631\u0641\u062A\u0647 \u0648 \u0645\u0628\u0644\u063A \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("تعداد فروش\u200Cرفته و مبلغ را وارد کنید");
         return;
       }
       const patch = { deliveries: updD(c, did, (x) => __spreadProps(__spreadValues({}, x), { settled: true, soldQty: sold, amount: tot, due: addTo(today(), days), payments: x.payments || [] })) };
       if (sold > 0 && c.status !== "ordered") patch.status = "ordered";
       await save(id, patch);
       state.mini.delete(did + ":set");
-      toast("\u062A\u0633\u0648\u06CC\u0647\u200C\u06CC \u0627\u0645\u0627\u0646\u06CC \u062B\u0628\u062A \u0634\u062F");
+      toast("تسویه\u200Cی امانی ثبت شد");
       render();
     } else if (a === "dlKind") {
       const f = state.dform[id];
@@ -1687,17 +1702,17 @@ function startApp() {
       const f = state.dform[id], box = t.closest(".dlform"), g = (n) => box.querySelector(`[data-dl="${n}"]`);
       const qty = Number(g("qty").value);
       if (!(qty > 0)) {
-        toast("\u062A\u0639\u062F\u0627\u062F \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("تعداد را وارد کنید");
         return;
       }
       const ti = Number(g("type").value), pi = Number(g("pack").value), pk = DP[pi];
-      f.lines.push({ type: DT[ti][0], ik: pk.ik, product: DT[ti][1], packName: pk.n, unit: pk.unit, kg: pk.kg, qty, price: g("price") ? Number(g("price").value) || 0 : 0, batch: g("batch").value.trim() });
+      f.lines.push({ type: DT[ti][0], ik: pk.ik, product: DT[ti][1], packName: pk.n, unit: pk.unit, kg: pk.kg, qty, price: g("price") ? Number(g("price").value) || 0 : dlPrice(ti, pi), batch: g("batch").value.trim() });
       ["qty", "batch"].forEach((n) => g(n).value = "");
       render();
     } else if (a === "dlSave") {
       const f = state.dform[id], box = t.closest(".dlform");
       if (!f.lines.length) {
-        toast("\u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0642\u0644\u0645 \u0627\u0636\u0627\u0641\u0647 \u06A9\u0646\u06CC\u062F");
+        toast("حداقل یک قلم اضافه کنید");
         return;
       }
       let date = f.other ? readJ(box.querySelector(".jp")) : addDays(f.off);
@@ -1730,7 +1745,7 @@ function startApp() {
       await save(id, patch);
       state.dform[id] = { kind: "consign", lines: [], days: 0, off: 0, other: false };
       state.lastOrder = { cid: id, name: c.name, gid };
-      toast("\u0633\u0641\u0627\u0631\u0634 \u062B\u0628\u062A \u0634\u062F");
+      toast("سفارش ثبت شد");
       render();
       window.scrollTo(0, 0);
     } else if (a === "gMini") {
@@ -1740,12 +1755,12 @@ function startApp() {
     } else if (a === "gDone") {
       const ids = t.dataset.dids.split(",");
       await save(id, { deliveries: dels(c).map((x) => ids.includes(x.id) ? __spreadProps(__spreadValues({}, x), { checks: [...x.checks || [], { date: today(), note: "" }] }) : x) });
-      toast("\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u062B\u0628\u062A \u0634\u062F");
+      toast("پیگیری ثبت شد");
       render();
     } else if (a === "gDel") {
       if (t.dataset.sure !== "1") {
         t.dataset.sure = "1";
-        t.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u062F\u061F \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0632\u0646";
+        t.textContent = "مطمئنید؟ دوباره بزن";
         return;
       }
       const ids = t.dataset.dids.split(",");
@@ -1757,7 +1772,7 @@ function startApp() {
     } else if (a === "gPay") {
       const gk0 = t.closest("[data-gk]").dataset.gk, box = t.closest(".mini"), ids = t.dataset.dids.split(","), am0 = Number(box.querySelector('[data-g="amount"]').value);
       if (!(am0 > 0)) {
-        toast("\u0645\u0628\u0644\u063A \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("مبلغ را وارد کنید");
         return;
       }
       const mb = box.querySelector('[data-gm][aria-pressed="true"]'), method = mb ? mb.dataset.gm : "cash";
@@ -1775,7 +1790,7 @@ function startApp() {
       await save(id, { deliveries: ds });
       state.mini.clear();
       state.mini.add(gk0 + ":open");
-      toast("\u067E\u0631\u062F\u0627\u062E\u062A \u062B\u0628\u062A \u0634\u062F");
+      toast("پرداخت ثبت شد");
       render();
     } else if (a === "gSet") {
       const gk0 = t.closest("[data-gk]").dataset.gk, box = t.closest(".mini"), ids = t.dataset.dids.split(","), days = Number(box.querySelector('[data-g="days"]').value);
@@ -1788,7 +1803,7 @@ function startApp() {
       });
       const tot = Number(box.querySelector('[data-g="total"]').value);
       if (!(tot >= 0)) {
-        toast("\u0645\u0628\u0644\u063A \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("مبلغ را وارد کنید");
         return;
       }
       const k = calc > 0 ? tot / calc : 0, anyS = Object.values(sold).some((q) => q > 0);
@@ -1798,7 +1813,7 @@ function startApp() {
       await save(id, patch);
       state.mini.clear();
       state.mini.add(gk0 + ":open");
-      toast("\u062A\u0633\u0648\u06CC\u0647\u200C\u06CC \u0627\u0645\u0627\u0646\u06CC \u062B\u0628\u062A \u0634\u062F");
+      toast("تسویه\u200Cی امانی ثبت شد");
       render();
     } else if (a === "regReq") {
       state.fuCenter = t.dataset.rc;
@@ -1824,13 +1839,13 @@ function startApp() {
     } else if (a === "fuSave") {
       const key = t.dataset.key, it = fuItems().find((x) => x.key === key);
       if (!it) {
-        toast("\u0645\u0648\u0631\u062F \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F");
+        toast("مورد پیدا نشد");
         return;
       }
       const box = t.closest(".fupanel"), F = state.fuF[key] || {};
       const res = box.querySelector('[data-fu="res"]').value;
       if (!res) {
-        toast("\u0646\u062A\u06CC\u062C\u0647 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646");
+        toast("نتیجه را انتخاب کن");
         return;
       }
       const slot = box.querySelector('[data-fu="slot"]').value, note = box.querySelector('[data-fu="note"]').value.trim();
@@ -1845,7 +1860,7 @@ function startApp() {
       if (Object.keys(sold).length) log.sold = sold;
       if (it.kind === "order") {
         const oc = getC(it.cid), ids = it.G.ls.map((d) => d.id);
-        await save(oc.id, { deliveries: dels(oc).map((x) => ids.includes(x.id) ? __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, x), { checks: [...x.checks || [], log] }), sold[x.id] !== void 0 ? { soldSoFar: sold[x.id], soldAt: today() } : {}), { next, slot, closed: res === "\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC" || res === "\u0633\u0641\u0627\u0631\u0634 \u0642\u0637\u0639\u06CC \u0634\u062F" ? true : x.closed || false }) : x) });
+        await save(oc.id, { deliveries: dels(oc).map((x) => ids.includes(x.id) ? __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, x), { checks: [...x.checks || [], log] }), sold[x.id] !== void 0 ? { soldSoFar: sold[x.id], soldAt: today() } : {}), { next, slot, closed: res === "قطع همکاری" || res === "سفارش قطعی شد" ? true : x.closed || false }) : x) });
       } else if (it.kind === "req") {
         const r = it.r;
         r.log = [...r.log || [], log];
@@ -1854,29 +1869,29 @@ function startApp() {
         try {
           db && await db.collection("requests").doc(r.id).update({ log: r.log, next, handled: r.handled });
         } catch (_) {
-          toast("\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F");
+          toast("ذخیره نشد");
         }
       } else {
         const cc = it.c, patch = { log: [...cc.log || [], log], followUp: next };
-        if (res === "\u0648\u06CC\u0632\u06CC\u062A \u0634\u062F") {
+        if (res === "ویزیت شد") {
           patch.status = "visited";
           patch.lastVisit = today();
-        } else if (res === "\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC") patch.status = "declined";
-        else if (["\u062A\u0645\u0627\u0633 \u06AF\u0631\u0641\u062A\u0645\u060C \u062C\u0648\u0627\u0628 \u062F\u0627\u062F", "\u062C\u0648\u0627\u0628 \u0646\u062F\u0627\u062F"].includes(res) && (cc.status || "new") === "new") patch.status = "called";
+        } else if (res === "قطع همکاری") patch.status = "declined";
+        else if (["تماس گرفتم، جواب داد", "جواب نداد"].includes(res) && (cc.status || "new") === "new") patch.status = "called";
         await save(cc.id, patch);
       }
       delete state.fuF[key];
       state.fuOpen = "";
-      if (res === "\u0633\u0641\u0627\u0631\u0634 \u0642\u0637\u0639\u06CC \u0634\u062F") {
+      if (res === "سفارش قطعی شد") {
         if (it.kind === "center") await save(it.cid, { status: "ordered" });
         state.orderCid = it.cid;
         state.tab = "order";
-        toast("\u0633\u0641\u0627\u0631\u0634 \u0631\u0627 \u062F\u0631 \u0627\u06CC\u0646 \u0635\u0641\u062D\u0647 \u062B\u0628\u062A \u06A9\u0646");
+        toast("سفارش را در این صفحه ثبت کن");
         render();
         window.scrollTo(0, 0);
         return;
       }
-      toast("\u2713 \u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062B\u0628\u062A \u0634\u062F");
+      toast("✓ پیگیری با موفقیت ثبت شد");
       state.fuOpen = "";
       render();
       window.scrollTo(0, 0);
@@ -1885,7 +1900,7 @@ function startApp() {
       if (a === "fuDone") {
         const note = (t.closest(".frow").querySelector("[data-fn]").value || "").trim();
         await save(id, { deliveries: dels(c).map((x) => ids.includes(x.id) ? __spreadProps(__spreadValues({}, x), { checks: [...x.checks || [], { date: today(), note }] }) : x) });
-        toast("\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u062B\u0628\u062A \u0634\u062F\u060C \u0628\u0639\u062F\u06CC " + (Number((dels(c).find((x) => x.id === ids[0]) || {}).every) === 14 ? "\u062F\u0648 \u0647\u0641\u062A\u0647" : "\u06CC\u06A9 \u0647\u0641\u062A\u0647") + " \u062F\u06CC\u06AF\u0631");
+        toast("پیگیری ثبت شد، بعدی " + (Number((dels(c).find((x) => x.id === ids[0]) || {}).every) === 14 ? "دو هفته" : "یک هفته") + " دیگر");
       } else {
         await save(id, { deliveries: dels(c).map((x) => ids.includes(x.id) ? __spreadProps(__spreadValues({}, x), { every: Number(t.dataset.n) }) : x) });
       }
@@ -1894,12 +1909,12 @@ function startApp() {
       const box = t.closest(".mini"), did = t.dataset.did, note = box.querySelector('[data-m="note"]').value.trim();
       await save(id, { deliveries: updD(c, did, (x) => __spreadProps(__spreadValues({}, x), { checks: [...x.checks || [], { date: today(), note }] })) });
       state.mini.delete(did + ":chk");
-      toast("\u0633\u0631\u06A9\u0634\u06CC \u062B\u0628\u062A \u0634\u062F");
+      toast("سرکشی ثبت شد");
       render();
     } else if (a === "delDel") {
       if (t.dataset.sure !== "1") {
         t.dataset.sure = "1";
-        t.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u062F\u061F";
+        t.textContent = "مطمئنید؟";
         return;
       }
       await save(id, { deliveries: dels(c).filter((d) => d.id !== t.dataset.did) });
@@ -1907,16 +1922,16 @@ function startApp() {
     } else if (a === "delPay") {
       if (t.dataset.sure !== "1") {
         t.dataset.sure = "1";
-        t.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u062F\u061F";
+        t.textContent = "مطمئنید؟";
         return;
       }
       await save(id, { deliveries: updD(c, t.dataset.did, (x) => __spreadProps(__spreadValues({}, x), { payments: (x.payments || []).filter((p) => p.id !== t.dataset.pid) })) });
-      toast("\u067E\u0631\u062F\u0627\u062E\u062A \u062D\u0630\u0641 \u0634\u062F");
+      toast("پرداخت حذف شد");
       render();
     } else if (a === "doEdit") {
       const box = t.closest(".mini"), did = t.dataset.did, g = (n) => box.querySelector(`[data-m="${n}"]`), qty = Number(g("qty").value);
       if (!(qty > 0)) {
-        toast("\u062A\u0639\u062F\u0627\u062F \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("تعداد را وارد کنید");
         return;
       }
       await save(id, { deliveries: updD(c, did, (x) => {
@@ -1926,21 +1941,21 @@ function startApp() {
         return y;
       }) });
       state.mini.delete(did + ":edit");
-      toast("\u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0630\u062E\u06CC\u0631\u0647 \u0634\u062F");
+      toast("تغییرات ذخیره شد");
       render();
     } else if (a === "exportDels") {
       exportDels();
     } else if (a === "delClinic") {
       if (t.dataset.sure !== "1") {
         t.dataset.sure = "1";
-        t.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u062F\u061F \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0632\u0646\u06CC\u062F";
+        t.textContent = "مطمئنید؟ دوباره بزنید";
         return;
       }
       state.clinics = state.clinics.filter((x) => x.id !== id);
       try {
         db && await db.collection("clinics").doc(id).delete();
       } catch (_) {
-        toast("\u062D\u0630\u0641 \u0646\u0634\u062F");
+        toast("حذف نشد");
       }
       render();
     } else if (a === "toggleReq") {
@@ -1950,21 +1965,21 @@ function startApp() {
       try {
         db && await db.collection("requests").doc(rid).update({ handled: r.handled });
       } catch (_) {
-        toast("\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F");
+        toast("ذخیره نشد");
       }
       render();
     } else if (a === "delReq") {
       const rid = t.closest("[data-rid]").dataset.rid;
       if (t.dataset.sure !== "1") {
         t.dataset.sure = "1";
-        t.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u062F\u061F";
+        t.textContent = "مطمئنید؟";
         return;
       }
       state.requests = state.requests.filter((x) => x.id !== rid);
       try {
         db && await db.collection("requests").doc(rid).delete();
       } catch (_) {
-        toast("\u062D\u0630\u0641 \u0646\u0634\u062F");
+        toast("حذف نشد");
       }
       render();
     } else if (a === "openCard") {
@@ -2014,7 +2029,7 @@ function startApp() {
     markFilled(el);
     if (el.dataset.d === "product") {
       const w = el.closest(".dform").querySelector(".cwrap");
-      w.hidden = el.value !== "\u0633\u0627\u06CC\u0631";
+      w.hidden = el.value !== "سایر";
     }
     if (el.hasAttribute("data-jp")) {
       const g = el.closest(".jp");
@@ -2053,14 +2068,14 @@ function startApp() {
     e.preventDefault();
     if (e.target.id === "clinicForm") {
       const g = (i) => document.getElementById(i).value.trim();
-      const doc = { name: g("f-name"), district: g("f-dist"), phone: g("f-phone"), address: g("f-addr"), manager: g("f-mgr"), status: "new", order: Date.now(), confidence: "\u062B\u0628\u062A \u062F\u0633\u062A\u06CC", deliveries: [] };
+      const doc = { name: g("f-name"), district: g("f-dist"), phone: g("f-phone"), address: g("f-addr"), manager: g("f-mgr"), status: "new", order: Date.now(), confidence: "ثبت دستی", deliveries: [] };
       if (!doc.name) return;
       if (state.editCid) {
         const p = { name: doc.name, district: doc.district, phone: doc.phone, address: doc.address, manager: doc.manager };
         await save(state.editCid, p);
         state.editCid = "";
         state.showForm = null;
-        toast("\u2713 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0645\u0631\u06A9\u0632 \u0630\u062E\u06CC\u0631\u0647 \u0634\u062F");
+        toast("✓ تغییرات مرکز ذخیره شد");
         render();
         return;
       }
@@ -2071,10 +2086,10 @@ function startApp() {
           state.clinics.push(__spreadValues({ id: "t" + Date.now() }, doc));
         }
         state.showForm = null;
-        toast("\u06A9\u0644\u06CC\u0646\u06CC\u06A9 \u0627\u0636\u0627\u0641\u0647 \u0634\u062F");
+        toast("کلینیک اضافه شد");
         render();
       } catch (err) {
-        toast("\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F");
+        toast("ذخیره نشد");
       }
     } else if (e.target.id === "reqForm") {
       const cid = document.getElementById("r-center").value, cc = getC(cid);
@@ -2086,7 +2101,7 @@ function startApp() {
           const ex = state.clinics.find((x) => x.name.trim() === doc.name);
           if (ex) doc.clinicId = ex.id;
           else {
-            const cd = { name: doc.name, district: "", phone: doc.contact, address: "", manager: "", status: "new", order: Date.now(), confidence: "\u062B\u0628\u062A \u0627\u0632 \u062F\u0631\u062E\u0648\u0627\u0633\u062A", deliveries: [] };
+            const cd = { name: doc.name, district: "", phone: doc.contact, address: "", manager: "", status: "new", order: Date.now(), confidence: "ثبت از درخواست", deliveries: [] };
             made = true;
             if (db) {
               const ref = await db.collection("clinics").add(cd);
@@ -2105,52 +2120,52 @@ function startApp() {
         }
         state.showForm = null;
         state.reqCenter = "";
-        toast(made ? "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062B\u0628\u062A \u0634\u062F \u0648 \u0645\u0631\u06A9\u0632 \u0628\u0647 \u0644\u06CC\u0633\u062A \u0645\u0631\u0627\u06A9\u0632 \u0627\u0636\u0627\u0641\u0647 \u0634\u062F" : "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062B\u0628\u062A \u0634\u062F");
+        toast(made ? "درخواست ثبت شد و مرکز به لیست مراکز اضافه شد" : "درخواست ثبت شد");
         render();
       } catch (err) {
-        toast("\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F");
+        toast("ذخیره نشد");
       }
     }
   });
   async function exportCsv() {
-    const head = ["\u0646\u0627\u0645", "\u0645\u0646\u0637\u0642\u0647", "\u0622\u062F\u0631\u0633", "\u062A\u0644\u0641\u0646", "\u0645\u062F\u06CC\u0631", "\u0648\u0636\u0639\u06CC\u062A", "\u062A\u0627\u0631\u06CC\u062E \u0648\u06CC\u0632\u06CC\u062A", "\u067E\u06CC\u06AF\u06CC\u0631\u06CC \u0628\u0639\u062F\u06CC", "\u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627", "\u06CC\u0627\u062F\u062F\u0627\u0634\u062A"];
+    const head = ["نام", "منطقه", "آدرس", "تلفن", "مدیر", "وضعیت", "تاریخ ویزیت", "پیگیری بعدی", "تحویل\u200Cها", "یادداشت"];
     const q = (v) => '"' + String(v != null ? v : "").replace(/"/g, '""') + '"';
     const rows = state.clinics.map((c) => [c.name, c.district, c.address, c.phone, c.manager, STATUS[c.status] || "", fa(c.lastVisit), fa(c.followUp), dels(c).map((d) => dLabel(d) + " (" + fa(d.date) + ")").join(" | "), c.notes].map(q).join(","));
     const csv = "\uFEFF" + [head.map(q).join(","), ...rows].join("\n");
     if (!dl) {
-      toast("\u062E\u0631\u0648\u062C\u06CC \u062F\u0631 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A");
+      toast("خروجی در این نمایش فعال نیست");
       return;
     }
     try {
       await dl.save({ filename: "narenia-clinics.csv", data: csv });
-      toast("\u0641\u0627\u06CC\u0644 \u0622\u0645\u0627\u062F\u0647 \u0634\u062F");
+      toast("فایل آماده شد");
     } catch (err) {
-      toast("\u0630\u062E\u06CC\u0631\u0647\u200C\u06CC \u0641\u0627\u06CC\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F");
+      toast("ذخیره\u200Cی فایل انجام نشد");
     }
   }
   async function exportDels() {
-    const head = ["\u0645\u0631\u06A9\u0632", "\u0645\u0646\u0637\u0642\u0647", "\u062A\u0627\u0631\u06CC\u062E \u062A\u062D\u0648\u06CC\u0644", "\u0646\u0648\u0639", "\u0645\u062D\u0635\u0648\u0644", "\u062A\u0639\u062F\u0627\u062F", "\u0648\u0627\u062D\u062F", "\u0634\u0645\u0627\u0631\u0647 \u0628\u0686", "\u0645\u0628\u0644\u063A \u06A9\u0644 (\u062A\u0648\u0645\u0627\u0646)", "\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC (\u062A\u0648\u0645\u0627\u0646)", "\u0645\u0627\u0646\u062F\u0647 (\u062A\u0648\u0645\u0627\u0646)", "\u0633\u0631\u0631\u0633\u06CC\u062F", "\u0648\u0636\u0639\u06CC\u062A \u067E\u0631\u062F\u0627\u062E\u062A", "\u0633\u0631\u06A9\u0634\u06CC\u200C\u0647\u0627"];
+    const head = ["مرکز", "منطقه", "تاریخ تحویل", "نوع", "محصول", "تعداد", "واحد", "شماره بچ", "مبلغ کل (تومان)", "دریافتی (تومان)", "مانده (تومان)", "سررسید", "وضعیت پرداخت", "سرکشی\u200Cها"];
     const q = (v) => '"' + String(v != null ? v : "").replace(/"/g, '""') + '"';
     const rows = [];
     state.clinics.forEach((c) => dels(c).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((d) => {
       const m = isMoney(d);
-      const stt = d.kind === "sample" ? "" : d.kind === "consign" && !d.settled ? "\u0627\u0645\u0627\u0646\u06CC \u062A\u0633\u0648\u06CC\u0647\u200C\u0646\u0634\u062F\u0647" : !amt(d) ? "\u0645\u0628\u0644\u063A \u062B\u0628\u062A \u0646\u0634\u062F\u0647" : rem(d) > 0 ? d.due && d.due < today() ? "\u0633\u0631\u0631\u0633\u06CC\u062F\u06AF\u0630\u0634\u062A\u0647" : "\u0645\u0627\u0646\u062F\u0647" : "\u062A\u0633\u0648\u06CC\u0647 \u0634\u062F";
+      const stt = d.kind === "sample" ? "" : d.kind === "consign" && !d.settled ? "امانی تسویه\u200Cنشده" : !amt(d) ? "مبلغ ثبت نشده" : rem(d) > 0 ? d.due && d.due < today() ? "سررسیدگذشته" : "مانده" : "تسویه شد";
       rows.push([c.name, c.district, fa(d.date), KIND[d.kind], d.product, d.qty, d.unit, d.batch || "", m ? amt(d) : "", m ? paid(d) : "", m ? rem(d) : "", d.due ? fa(d.due) : "", stt, (d.checks || []).map((x) => fa(x.date) + ": " + (x.note || "")).join(" | ")].map(q).join(","));
     }));
     if (!rows.length) {
-      toast("\u0647\u0646\u0648\u0632 \u062A\u062D\u0648\u06CC\u0644\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647");
+      toast("هنوز تحویلی ثبت نشده");
       return;
     }
     const csv = "\uFEFF" + [head.map(q).join(","), ...rows].join("\n");
     if (!dl) {
-      toast("\u062E\u0631\u0648\u062C\u06CC \u062F\u0631 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A");
+      toast("خروجی در این نمایش فعال نیست");
       return;
     }
     try {
       await dl.save({ filename: "narenia-deliveries.csv", data: csv });
-      toast("\u0641\u0627\u06CC\u0644 \u0622\u0645\u0627\u062F\u0647 \u0634\u062F");
+      toast("فایل آماده شد");
     } catch (err) {
-      toast("\u0630\u062E\u06CC\u0631\u0647\u200C\u06CC \u0641\u0627\u06CC\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F");
+      toast("ذخیره\u200Cی فایل انجام نشد");
     }
   }
   const mKey = (iso) => {
@@ -2160,7 +2175,7 @@ function startApp() {
   };
   const mName = (k) => JM[k % 100 - 1] + " " + faNum(Math.floor(k / 100));
   function viewRep() {
-    if (!state.loaded) return '<div class="empty">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</div>';
+    if (!state.loaded) return '<div class="empty">در حال بارگذاری…</div>';
     const keys = /* @__PURE__ */ new Set([mKey(today())]);
     state.clinics.forEach((c) => dels(c).forEach((d) => {
       if (d.date) keys.add(mKey(d.date));
@@ -2189,14 +2204,14 @@ function startApp() {
       });
     }));
     let h = `<div class="chips" style="margin:6px 0 10px">${list.map((k) => `<button class="chip2" data-rm="${k}" aria-pressed="${k === sel}">${mName(k)}</button>`).join("")}</div>`;
-    h += `<div class="kpis"><div class="kpi"><b>${fmt(sales)}</b><span>\u0641\u0631\u0648\u0634 (\u062A\u0648\u0645\u0627\u0646)</span></div><div class="kpi"><b>${fmt(got)}</b><span>\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC \u0645\u0627\u0647</span></div><div class="kpi"><b>${faNum(n)}</b><span>\u062A\u062D\u0648\u06CC\u0644 (${faNum(centers.size)} \u0645\u0631\u06A9\u0632)</span></div></div>`;
-    h += `<div class="xcard"><h2>\u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627\u06CC ${mName(sel)}</h2><div class="mline">\u0646\u0645\u0648\u0646\u0647: ${faNum(cnt.sample || 0)}\u060C \u0641\u0631\u0648\u0634: ${faNum(cnt.sale || 0)}\u060C \u0627\u0645\u0627\u0646\u06CC: ${faNum(cnt.consign || 0)}</div>`;
+    h += `<div class="kpis"><div class="kpi"><b>${fmt(sales)}</b><span>فروش (تومان)</span></div><div class="kpi"><b>${fmt(got)}</b><span>دریافتی ماه</span></div><div class="kpi"><b>${faNum(n)}</b><span>تحویل (${faNum(centers.size)} مرکز)</span></div></div>`;
+    h += `<div class="xcard"><h2>تحویل\u200Cهای ${mName(sel)}</h2><div class="mline">نمونه: ${faNum(cnt.sample || 0)}، فروش: ${faNum(cnt.sale || 0)}، امانی: ${faNum(cnt.consign || 0)}</div>`;
     h += Object.keys(prod).length ? '<div class="totals" style="margin-top:8px">' + Object.entries(prod).map(([k, q]) => {
       const [kind, p, u] = k.split("|");
       return `<div class="tot"><b>${faNum(q)}</b> ${esc(u)}<span>${KIND[kind]} ${esc(p)}</span></div>`;
-    }).join("") + "</div>" : '<div class="empty" style="margin-top:8px">\u062F\u0631 \u0627\u06CC\u0646 \u0645\u0627\u0647 \u062A\u062D\u0648\u06CC\u0644\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>';
-    h += '</div><div class="mline" style="margin:8px 4px">\u0641\u0631\u0648\u0634 \u0628\u0631 \u0627\u0633\u0627\u0633 \u062A\u0627\u0631\u06CC\u062E \u062A\u062D\u0648\u06CC\u0644 \u0648 \u062F\u0631\u06CC\u0627\u0641\u062A\u06CC \u0628\u0631 \u0627\u0633\u0627\u0633 \u062A\u0627\u0631\u06CC\u062E \u067E\u0631\u062F\u0627\u062E\u062A \u062D\u0633\u0627\u0628 \u0634\u062F\u0647 \u0627\u0633\u062A.</div>';
-    h += '<div class="exp"><button class="btn" data-act="exportDels">\u062F\u0627\u0646\u0644\u0648\u062F \u0647\u0645\u0647\u200C\u06CC \u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627 (\u0627\u06A9\u0633\u0644)</button></div>';
+    }).join("") + "</div>" : '<div class="empty" style="margin-top:8px">در این ماه تحویلی ثبت نشده.</div>';
+    h += '</div><div class="mline" style="margin:8px 4px">فروش بر اساس تاریخ تحویل و دریافتی بر اساس تاریخ پرداخت حساب شده است.</div>';
+    h += '<div class="exp"><button class="btn" data-act="exportDels">دانلود همه\u200Cی تحویل\u200Cها (اکسل)</button></div>';
     return h;
   }
   document.addEventListener("click", (e) => {
@@ -2208,8 +2223,17 @@ function startApp() {
   document.addEventListener("change", (e) => {
     const el = e.target;
     if (!el.dataset || !/^(type|pack)$/.test(el.dataset.dl || "")) return;
-    const box = el.closest(".dlform"), p = box.querySelector('[data-dl="price"]');
-    if (p) p.value = dlPrice(Number(box.querySelector('[data-dl="type"]').value), Number(box.querySelector('[data-dl="pack"]').value));
+    const box = el.closest(".dlform"), p = box.querySelector('[data-dl="price"]'), lp = box.querySelector('b[data-dl="lp"]');
+    const ti = Number(box.querySelector('[data-dl="type"]').value);
+    const psel = box.querySelector('[data-dl="pack"]');
+    if (el.dataset.dl === "type") {
+      const keep = psel.value;
+      psel.innerHTML = ordPacks(ti).map((i) => `<option value="${i}">${DP[i].n}</option>`).join("");
+      if ([...psel.options].some((o) => o.value === keep)) psel.value = keep;
+    }
+    const pi = Number(psel.value);
+    if (p) p.value = dlPrice(ti, pi);
+    if (lp) lp.textContent = fmt(dlPrice(ti, pi));
   });
   document.addEventListener("change", (e) => {
     const el = e.target;
@@ -2230,7 +2254,7 @@ function startApp() {
     e.preventDefault();
     const cc = getC(document.getElementById("n-center").value);
     if (!cc) {
-      toast("\u0645\u0631\u06A9\u0632 \u0631\u0627 \u0627\u0632 \u0644\u06CC\u0633\u062A \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646");
+      toast("مرکز را از لیست انتخاب کن");
       return;
     }
     const [kind, val] = document.getElementById("n-type").value.split(":"), note = document.getElementById("n-note").value.trim();
@@ -2242,18 +2266,18 @@ function startApp() {
         } else {
           state.requests.unshift(__spreadValues({ id: "t" + Date.now() }, doc));
         }
-        toast("\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062B\u0628\u062A \u0634\u062F");
+        toast("درخواست ثبت شد");
       } else {
         const patch = { log: [...cc.log || [], { date: today(), res: val, note, next: "" }] };
-        if (val === "\u0642\u0637\u0639 \u0647\u0645\u06A9\u0627\u0631\u06CC") patch.status = "declined";
-        else if ((cc.status || "new") === "new" && val !== "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0648\u06CC\u0632\u06CC\u062A") patch.status = "called";
+        if (val === "قطع همکاری") patch.status = "declined";
+        else if ((cc.status || "new") === "new" && val !== "نیاز به ویزیت") patch.status = "called";
         await save(cc.id, patch);
-        toast("\u0646\u062A\u06CC\u062C\u0647\u200C\u06CC \u062A\u0645\u0627\u0633 \u062B\u0628\u062A \u0634\u062F");
+        toast("نتیجه\u200Cی تماس ثبت شد");
       }
       state.showForm = null;
       render();
     } catch (err) {
-      toast("\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F");
+      toast("ذخیره نشد");
     }
   });
   async function boot() {
@@ -2290,7 +2314,7 @@ function startApp() {
   }
   window.__render = render;
   window.__state = state;
-  var XTABS = [["home", "\u062E\u0627\u0646\u0647", "view_home"], ["clinics", "\u0645\u0631\u0627\u06A9\u0632", "view_clinics"], ["order", "\u0633\u0641\u0627\u0631\u0634\u0627\u062A", "edit_orders"], ["today", "\u067E\u06CC\u06AF\u06CC\u0631\u06CC", "view_followups"], ["inv", "\u0641\u0627\u06A9\u062A\u0648\u0631", "view_invoices"], ["ledger", "\u062F\u0641\u062A\u0631", "view_ledger"], ["admin", "\u06A9\u0627\u0631\u0628\u0631\u0627\u0646", "manage_users"]];
+  var XTABS = [["home", "خانه", "view_home"], ["clinics", "مراکز", "view_clinics"], ["order", "سفارشات", "edit_orders"], ["today", "پیگیری", "view_followups"], ["inv", "فاکتور", "view_invoices"], ["ledger", "دفتر", "view_ledger"], ["admin", "کاربران", "manage_users"]];
   window.__tabOk = function(k) {
     var t = XTABS.filter(function(x) {
       return x[0] === k;
@@ -2332,7 +2356,7 @@ function startApp() {
   }
   function xmoney(n) {
     n = Number(n) || 0;
-    return faNum(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u066C"));
+    return faNum(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "٬"));
   }
   function xLoadLedger() {
     if (XL.busy) return;
@@ -2351,17 +2375,17 @@ function startApp() {
   function xLedger() {
     if (!XL.rows || Date.now() - XL.t > 6e4) xLoadLedger();
     var rows = XL.rows;
-    var h = '<div class="sec"><div class="sh"><span>\u062F\u0641\u062A\u0631 \u0641\u0631\u0648\u0634 \u0648 \u067E\u0631\u062F\u0627\u062E\u062A</span><button class="btn small" data-x="ledgerRefresh">\u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC</button></div>';
-    if (!rows) return h + '<p class="meta">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</p></div>';
+    var h = '<div class="sec"><div class="sh"><span>دفتر فروش و پرداخت</span><button class="btn small" data-x="ledgerRefresh">به\u200Cروزرسانی</button></div>';
+    if (!rows) return h + '<p class="meta">در حال بارگذاری…</p></div>';
     var sale = 0, pay = 0;
     rows.forEach(function(r) {
-      if (r.type === "\u0641\u0631\u0648\u0634") sale += Number(r.amount) || 0;
+      if (r.type === "فروش") sale += Number(r.amount) || 0;
       else pay += Number(r.amount) || 0;
     });
-    h += '<div class="xsum"><div><b>' + xmoney(sale) + "</b><span>\u062C\u0645\u0639 \u0641\u0631\u0648\u0634 \u062B\u0628\u062A\u200C\u0634\u062F\u0647 (\u062A\u0648\u0645\u0627\u0646)</span></div><div><b>" + xmoney(pay) + "</b><span>\u062C\u0645\u0639 \u067E\u0631\u062F\u0627\u062E\u062A\u06CC\u200C\u0647\u0627 (\u062A\u0648\u0645\u0627\u0646)</span></div></div>";
-    if (!rows.length) return h + '<p class="meta">\u0647\u0646\u0648\u0632 \u0631\u062F\u06CC\u0641\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</p></div>';
+    h += '<div class="xsum"><div><b>' + xmoney(sale) + "</b><span>جمع فروش ثبت\u200Cشده (تومان)</span></div><div><b>" + xmoney(pay) + "</b><span>جمع پرداختی\u200Cها (تومان)</span></div></div>";
+    if (!rows.length) return h + '<p class="meta">هنوز ردیفی ثبت نشده.</p></div>';
     h += rows.map(function(r) {
-      return '<div class="card xled"><div class="row1"><b>' + esc(r.clinic) + '</b><span class="xamt ' + (r.type === "\u0641\u0631\u0648\u0634" ? "sale" : "pay") + '">' + esc(r.type) + " \xB7 " + xmoney(r.amount) + '</span></div><div class="meta">' + esc(r.desc) + (r.method ? " \xB7 " + esc(r.method) : "") + '</div><div class="meta">' + xtime(r.time) + " \xB7 \u062B\u0628\u062A: " + esc(r.by) + "</div></div>";
+      return '<div class="card xled"><div class="row1"><b>' + esc(r.clinic) + '</b><span class="xamt ' + (r.type === "فروش" ? "sale" : "pay") + '">' + esc(r.type) + " \xB7 " + xmoney(r.amount) + '</span></div><div class="meta">' + esc(r.desc) + (r.method ? " \xB7 " + esc(r.method) : "") + '</div><div class="meta">' + xtime(r.time) + " \xB7 ثبت: " + esc(r.by) + "</div></div>";
     }).join("") + "</div>";
     return h;
   }
@@ -2390,27 +2414,27 @@ function startApp() {
   function xAdmin() {
     if (!XA.users) {
       xLoadAdmin();
-      return '<div class="sec"><p class="meta">\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u2026</p></div>';
+      return '<div class="sec"><p class="meta">در حال بارگذاری…</p></div>';
     }
-    var h = '<div class="sec"><div class="sh"><span>\u06A9\u0627\u0631\u0628\u0631\u0627\u0646</span><button class="btn small" data-x="userNew">+ \u06A9\u0627\u0631\u0628\u0631 \u062C\u062F\u06CC\u062F</button></div>';
+    var h = '<div class="sec"><div class="sh"><span>کاربران</span><button class="btn small" data-x="userNew">+ کاربر جدید</button></div>';
     h += XA.users.map(function(u) {
-      return '<div class="card xuser"><div class="row1"><b>' + esc(u.name) + '</b><span class="meta">' + esc(u.username) + (u.active ? "" : " \xB7 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644") + '</span></div><div class="meta">\u0646\u0642\u0634: ' + esc(u.role || "\u2014") + " \xB7 " + faNum(u.perms.length) + ' \u062F\u0633\u062A\u0631\u0633\u06CC</div><div class="xbtns"><button class="btn small" data-x="userEdit" data-u="' + esc(u.username) + '">\u0648\u06CC\u0631\u0627\u06CC\u0634</button></div></div>';
+      return '<div class="card xuser"><div class="row1"><b>' + esc(u.name) + '</b><span class="meta">' + esc(u.username) + (u.active ? "" : " \xB7 غیرفعال") + '</span></div><div class="meta">نقش: ' + esc(u.role || "—") + " \xB7 " + faNum(u.perms.length) + ' دسترسی</div><div class="xbtns"><button class="btn small" data-x="userEdit" data-u="' + esc(u.username) + '">ویرایش</button></div></div>';
     }).join("");
     if (XA.edit) {
       var e = XA.edit, isNew = !e.exists;
-      h += '<div class="card xform" id="xuf"><h3>' + (isNew ? "\u06A9\u0627\u0631\u0628\u0631 \u062C\u062F\u06CC\u062F" : "\u0648\u06CC\u0631\u0627\u06CC\u0634 " + esc(e.username)) + '</h3><label>\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC (\u0627\u0646\u06AF\u0644\u06CC\u0633\u06CC)<input id="xu-user" class="ltr" value="' + esc(e.username) + '"' + (isNew ? "" : " disabled") + ' autocapitalize="none" autocomplete="off"></label><label>\u0646\u0627\u0645 \u0646\u0645\u0627\u06CC\u0634\u06CC<input id="xu-name" value="' + esc(e.name) + '"></label><label>\u0646\u0642\u0634<select id="xu-role" data-xc="role"><option value="">\u0633\u0641\u0627\u0631\u0634\u06CC</option>' + XA.roles.map(function(r2) {
+      h += '<div class="card xform" id="xuf"><h3>' + (isNew ? "کاربر جدید" : "ویرایش " + esc(e.username)) + '</h3><label>نام کاربری (انگلیسی)<input id="xu-user" class="ltr" value="' + esc(e.username) + '"' + (isNew ? "" : " disabled") + ' autocapitalize="none" autocomplete="off"></label><label>نام نمایشی<input id="xu-name" value="' + esc(e.name) + '"></label><label>نقش<select id="xu-role" data-xc="role"><option value="">سفارشی</option>' + XA.roles.map(function(r2) {
         return "<option" + (r2.role === e.role ? " selected" : "") + ">" + esc(r2.role) + "</option>";
-      }).join("") + "</select></label><label>" + (isNew ? "\u0631\u0645\u0632 (\u062D\u062F\u0627\u0642\u0644 \u06F8 \u0646\u0648\u06CC\u0633\u0647)" : "\u0631\u0645\u0632 \u062C\u062F\u06CC\u062F (\u062E\u0627\u0644\u06CC = \u0628\u062F\u0648\u0646 \u062A\u063A\u06CC\u06CC\u0631)") + '<input id="xu-pw" type="password" class="ltr" autocomplete="new-password"></label><label class="xchk"><input type="checkbox" id="xu-act"' + (e.active !== false ? " checked" : "") + '><span>\u062D\u0633\u0627\u0628 \u0641\u0639\u0627\u0644 \u0627\u0633\u062A</span></label><div class="meta">\u062F\u0633\u062A\u0631\u0633\u06CC\u200C\u0647\u0627</div>' + xPermBoxes("up", e.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="userSave">\u0630\u062E\u06CC\u0631\u0647</button><button class="btn" data-x="userCancel">\u0627\u0646\u0635\u0631\u0627\u0641</button>' + (isNew ? "" : '<button class="btn danger" data-x="userDel">\u062D\u0630\u0641</button>') + "</div></div>";
+      }).join("") + "</select></label><label>" + (isNew ? "رمز (حداقل ۸ نویسه)" : "رمز جدید (خالی = بدون تغییر)") + '<input id="xu-pw" type="password" class="ltr" autocomplete="new-password"></label><label class="xchk"><input type="checkbox" id="xu-act"' + (e.active !== false ? " checked" : "") + '><span>حساب فعال است</span></label><div class="meta">دسترسی\u200Cها</div>' + xPermBoxes("up", e.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="userSave">ذخیره</button><button class="btn" data-x="userCancel">انصراف</button>' + (isNew ? "" : '<button class="btn danger" data-x="userDel">حذف</button>') + "</div></div>";
     }
-    h += '</div><div class="sec"><div class="sh"><span>\u0646\u0642\u0634\u200C\u0647\u0627</span><button class="btn small" data-x="roleNew">+ \u0646\u0642\u0634 \u062C\u062F\u06CC\u062F</button></div>';
+    h += '</div><div class="sec"><div class="sh"><span>نقش\u200Cها</span><button class="btn small" data-x="roleNew">+ نقش جدید</button></div>';
     h += XA.roles.map(function(r2) {
-      return '<div class="card xuser"><div class="row1"><b>' + esc(r2.role) + '</b><span class="meta">' + faNum(r2.perms.length) + ' \u062F\u0633\u062A\u0631\u0633\u06CC</span></div><div class="meta">' + esc(r2.desc) + '</div><div class="xbtns"><button class="btn small" data-x="roleEdit" data-r="' + esc(r2.role) + '">\u0648\u06CC\u0631\u0627\u06CC\u0634</button></div></div>';
+      return '<div class="card xuser"><div class="row1"><b>' + esc(r2.role) + '</b><span class="meta">' + faNum(r2.perms.length) + ' دسترسی</span></div><div class="meta">' + esc(r2.desc) + '</div><div class="xbtns"><button class="btn small" data-x="roleEdit" data-r="' + esc(r2.role) + '">ویرایش</button></div></div>';
     }).join("");
     if (XA.redit) {
       var r = XA.redit;
-      h += '<div class="card xform" id="xrf"><h3>' + (r.exists ? "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0646\u0642\u0634" : "\u0646\u0642\u0634 \u062C\u062F\u06CC\u062F") + '</h3><label>\u0646\u0627\u0645 \u0646\u0642\u0634<input id="xr-name" value="' + esc(r.role) + '"' + (r.exists ? " disabled" : "") + '></label><label>\u062A\u0648\u0636\u06CC\u062D<input id="xr-desc" value="' + esc(r.desc) + '"></label><div class="meta">\u062F\u0633\u062A\u0631\u0633\u06CC\u200C\u0647\u0627</div>' + xPermBoxes("rp", r.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="roleSave">\u0630\u062E\u06CC\u0631\u0647</button><button class="btn" data-x="roleCancel">\u0627\u0646\u0635\u0631\u0627\u0641</button>' + (r.exists ? '<button class="btn danger" data-x="roleDel">\u062D\u0630\u0641</button>' : "") + "</div></div>";
+      h += '<div class="card xform" id="xrf"><h3>' + (r.exists ? "ویرایش نقش" : "نقش جدید") + '</h3><label>نام نقش<input id="xr-name" value="' + esc(r.role) + '"' + (r.exists ? " disabled" : "") + '></label><label>توضیح<input id="xr-desc" value="' + esc(r.desc) + '"></label><div class="meta">دسترسی\u200Cها</div>' + xPermBoxes("rp", r.perms || []) + '<div class="xbtns"><button class="btn primary" data-x="roleSave">ذخیره</button><button class="btn" data-x="roleCancel">انصراف</button>' + (r.exists ? '<button class="btn danger" data-x="roleDel">حذف</button>' : "") + "</div></div>";
     }
-    h += '</div><div class="sec"><div class="sh"><span>\u0631\u0645\u0632 \u062E\u0648\u062F\u0645</span></div><div class="card xform" id="xpf"><label>\u0631\u0645\u0632 \u0641\u0639\u0644\u06CC<input id="xp-old" type="password" class="ltr" autocomplete="current-password"></label><label>\u0631\u0645\u0632 \u062C\u062F\u06CC\u062F (\u062D\u062F\u0627\u0642\u0644 \u06F8 \u0646\u0648\u06CC\u0633\u0647)<input id="xp-new" type="password" class="ltr" autocomplete="new-password"></label><div class="xbtns"><button class="btn primary" data-x="pwSave">\u062A\u063A\u06CC\u06CC\u0631 \u0631\u0645\u0632</button></div></div></div>';
+    h += '</div><div class="sec"><div class="sh"><span>رمز خودم</span></div><div class="card xform" id="xpf"><label>رمز فعلی<input id="xp-old" type="password" class="ltr" autocomplete="current-password"></label><label>رمز جدید (حداقل ۸ نویسه)<input id="xp-new" type="password" class="ltr" autocomplete="new-password"></label><div class="xbtns"><button class="btn primary" data-x="pwSave">تغییر رمز</button></div></div></div>';
     return h;
   }
   window.extTabs = { ledger: xLedger, admin: xAdmin };
@@ -2448,8 +2472,8 @@ function startApp() {
       return;
     }
     if (a === "userNew") {
-      XA.edit = { exists: false, username: "", name: "", role: "\u0647\u0645\u06A9\u0627\u0631", active: true, perms: (XA.roles.filter(function(r) {
-        return r.role === "\u0647\u0645\u06A9\u0627\u0631";
+      XA.edit = { exists: false, username: "", name: "", role: "همکار", active: true, perms: (XA.roles.filter(function(r) {
+        return r.role === "همکار";
       })[0] || { perms: [] }).perms };
       render();
       return;
@@ -2478,7 +2502,7 @@ function startApp() {
         XA.users = r.users;
         XA.roles = r.roles;
         XA.edit = null;
-        toast("\u06A9\u0627\u0631\u0628\u0631 \u0630\u062E\u06CC\u0631\u0647 \u0634\u062F");
+        toast("کاربر ذخیره شد");
         render();
       }).catch(function(er) {
         toast(er.message);
@@ -2489,13 +2513,13 @@ function startApp() {
     if (a === "userDel") {
       if (b.getAttribute("data-sure") !== "1") {
         b.setAttribute("data-sure", "1");
-        b.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u061F \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0632\u0646";
+        b.textContent = "مطمئنی؟ دوباره بزن";
         return;
       }
       api("users.delete", { username: XA.edit.username }).then(function(r) {
         XA.users = r.users;
         XA.edit = null;
-        toast("\u06A9\u0627\u0631\u0628\u0631 \u062D\u0630\u0641 \u0634\u062F");
+        toast("کاربر حذف شد");
         render();
       }).catch(function(er) {
         toast(er.message);
@@ -2525,7 +2549,7 @@ function startApp() {
       api("roles.save", { role: { role: document.getElementById("xr-name").value.trim(), desc: document.getElementById("xr-desc").value.trim(), perms: xChecked("rp") } }).then(function(r) {
         XA.roles = r.roles;
         XA.redit = null;
-        toast("\u0646\u0642\u0634 \u0630\u062E\u06CC\u0631\u0647 \u0634\u062F");
+        toast("نقش ذخیره شد");
         render();
       }).catch(function(er) {
         toast(er.message);
@@ -2536,13 +2560,13 @@ function startApp() {
     if (a === "roleDel") {
       if (b.getAttribute("data-sure") !== "1") {
         b.setAttribute("data-sure", "1");
-        b.textContent = "\u0645\u0637\u0645\u0626\u0646\u06CC\u061F \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0632\u0646";
+        b.textContent = "مطمئنی؟ دوباره بزن";
         return;
       }
       api("roles.delete", { role: XA.redit.role }).then(function(r) {
         XA.roles = r.roles;
         XA.redit = null;
-        toast("\u0646\u0642\u0634 \u062D\u0630\u0641 \u0634\u062F");
+        toast("نقش حذف شد");
         render();
       }).catch(function(er) {
         toast(er.message);
@@ -2559,7 +2583,7 @@ function startApp() {
         }
         document.getElementById("xp-old").value = "";
         document.getElementById("xp-new").value = "";
-        toast("\u0631\u0645\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F");
+        toast("رمز تغییر کرد");
         xBusy(b, false);
       }).catch(function(er) {
         toast(er.message);
@@ -2569,13 +2593,46 @@ function startApp() {
     }
   });
   boot();
-  const IKIND = { sale: "\u0641\u0631\u0648\u0634", consign: "\u0627\u0645\u0627\u0646\u06CC", sample: "\u0646\u0645\u0648\u0646\u0647", trial: "\u0622\u0632\u0645\u0648\u0646 \u062A\u063A\u0630\u06CC\u0647\u200C\u0627\u06CC" };
-  const PTYPES = [{ k: "dogS", n: "\u0633\u06AF \u0628\u0627\u0644\u063A \u0646\u0698\u0627\u062F \u06A9\u0648\u0686\u06A9", s: "\u0633\u06AF \u06A9\u0648\u0686\u06A9" }, { k: "dogL", n: "\u0633\u06AF \u0628\u0627\u0644\u063A \u0646\u0698\u0627\u062F \u0628\u0632\u0631\u06AF", s: "\u0633\u06AF \u0628\u0632\u0631\u06AF" }, { k: "catA", n: "\u06AF\u0631\u0628\u0647 \u0628\u0627\u0644\u063A", s: "\u06AF\u0631\u0628\u0647 \u0628\u0627\u0644\u063A" }, { k: "catK", n: "\u06AF\u0631\u0628\u0647 \u06A9\u06CC\u062A\u0646", s: "\u06AF\u0631\u0628\u0647 \u06A9\u06CC\u062A\u0646" }];
-  const PPACKS = [{ k: "bag", n: "\u06A9\u06CC\u0633\u0647", kg: 10 }, { k: "bucket", n: "\u0633\u0637\u0644", kg: 3 }, { k: "half", n: "\u0628\u0633\u062A\u0647", kg: 0.5, lbl: "\u0646\u06CC\u0645 \u06A9\u06CC\u0644\u0648\u06CC\u06CC" }, { k: "bucket2", n: "\u0633\u0637\u0644", kg: 2 }];
-  const pType = (k) => PTYPES.find((x) => x.k === k), pPack = (k) => PPACKS.find((x) => x.k === k);
-  const packName = (p) => p.n + " " + (p.lbl || faNum(p.kg) + " \u06A9\u06CC\u0644\u0648\u06CC\u06CC");
-  const kgF = (n) => faNum(Number.isInteger(n) ? n : n.toFixed(1)).replace(".", "\u066B");
-  const INV_DEF = () => ({ seller: { name: "\u0646\u0627\u0631\u0646\u06CC\u0627", legal: "\u0634\u0631\u06A9\u062A \u0646\u0627\u0631\u0646\u06CC\u0627\u060C \u0628\u062E\u0634 \u0628\u0627\u0632\u0631\u06AF\u0627\u0646\u06CC", econ: "", phone: "", address: "", postal: "" }, tax: 10, pricePerKg: 75e4, counters: { inv: 1001, del: 1001 } });
+  const IKIND = { sale: "فروش", consign: "امانی", sample: "نمونه", trial: "آزمون تغذیه\u200Cای" };
+  const PTYPES = [{ k: "dogS", n: "سگ بالغ نژاد کوچک", s: "سگ کوچک" }, { k: "dogL", n: "سگ بالغ نژاد بزرگ", s: "سگ بزرگ" }, { k: "catA", n: "گربه بالغ", s: "گربه بالغ" }, { k: "catK", n: "گربه کیتن", s: "گربه کیتن" }];
+  const PPACKS = [{ k: "bag", n: "کیسه", kg: 10 }, { k: "bucket", n: "سطل", kg: 3 }, { k: "half", n: "بسته", kg: 0.5, lbl: "نیم کیلویی" }, { k: "bucket2", n: "سطل", kg: 2 }];
+  const pType = (k) => PTYPES.find((x) => x.k === k) || { k, n: String(k || ""), s: String(k || "") }, pPack = (k) => PPACKS.find((x) => x.k === k) || { k, n: "", kg: 0 };
+  // فهرست کالاها: نام، بسته و قیمت از سرور می‌آید (شیت «کالاها»)
+  const LEG_T = PTYPES.map((x) => Object.assign({}, x)), LEG_P = PPACKS.map((x) => Object.assign({}, x));
+  const CAT = { by: {}, ready: false };
+  state.products = [];
+  const kgLbl = (kg) => faNum(Number.isInteger(Number(kg)) ? Number(kg) : Number(kg).toFixed(1)).replace(".", "٫");
+  const prodPack = (x) => (x.unit || "") + " " + (x.lbl || kgLbl(x.kg) + " کیلویی");
+  function rebuildCatalog() {
+    const docs = (state.products || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), "fa"));
+    CAT.by = {};
+    docs.forEach((x) => { CAT.by[x.typeKey + "|" + x.packKey] = x; });
+    CAT.ready = docs.length > 0;
+    if (!CAT.ready) return;
+    const types = [], packs = [];
+    docs.forEach((x) => {
+      if (!types.find((t) => t.k === x.typeKey)) types.push({ k: x.typeKey, n: x.name, s: x.name });
+      if (!packs.find((q) => q.k === x.packKey)) packs.push({ k: x.packKey, n: x.unit, kg: Number(x.kg), lbl: x.lbl || void 0 });
+    });
+    LEG_T.forEach((t) => { if (!types.find((x) => x.k === t.k)) types.push(t); });
+    LEG_P.forEach((q) => { if (!packs.find((x) => x.k === q.k)) packs.push(q); });
+    PTYPES.length = 0; types.forEach((t) => PTYPES.push(t));
+    PPACKS.length = 0; packs.forEach((q) => PPACKS.push(q));
+    DT.length = 0; DP.length = 0;
+    docs.filter((x) => x.active !== false).forEach((x) => {
+      if (!DT.find((t) => t[0] === x.typeKey)) DT.push([x.typeKey, x.name]);
+      if (!DP.find((q) => q.ik === x.packKey)) DP.push({ k: x.packKey, ik: x.packKey, n: prodPack(x), unit: x.unit, kg: Number(x.kg) });
+    });
+    if (state.ord) state.ord.lines.forEach((l) => { if (l.ti >= DT.length) l.ti = 0; if (l.pi >= DP.length) l.pi = 0; });
+  }
+  const canPrice = () => window.__can("edit_line_price");
+  const canIssue = () => window.__can("issue_invoices") && window.__can("view_prices") && window.__can("view_invoice_total");
+  const typesFor = (cur) => PTYPES.filter((t) => !CAT.ready || cur === t.k || docsActiveFor(t.k).length > 0);
+  const docsActiveFor = (tk) => (state.products || []).filter((x) => x.typeKey === tk && x.active !== false);
+  const packsFor = (tk, cur) => PPACKS.filter((q) => !CAT.ready || q.k === cur || !!(CAT.by[tk + "|" + q.k] && CAT.by[tk + "|" + q.k].active !== false));
+  const packName = (p) => p.n + " " + (p.lbl || faNum(p.kg) + " کیلویی");
+  const kgF = (n) => faNum(Number.isInteger(n) ? n : n.toFixed(1)).replace(".", "٫");
+  const INV_DEF = () => ({ seller: { name: "نارنیا", legal: "شرکت نارنیا، بخش بازرگانی", econ: "", phone: "", address: "", postal: "" }, tax: 10, pricePerKg: 75e4, counters: { inv: 1001, del: 1001 } });
   state.set = INV_DEF();
   state.invs = [];
   state.invd = null;
@@ -2589,7 +2646,11 @@ function startApp() {
   function invView() {
     return state.tab === "inv" ? viewInv() : state.tab === "invnew" ? viewInvNew() : state.tab === "invview" ? viewInvView() : viewSet();
   }
-  const skuPrice = (t, p) => (Number(state.set.pricePerKg) || 0) * (pPack(p) || { kg: 0 }).kg;
+  const skuPrice = (t, p) => {
+    const sk = CAT.by[t + "|" + p];
+    if (sk) return Number(sk.price) || 0;
+    return CAT.ready ? 0 : (Number(state.set.pricePerKg) || 0) * (pPack(p) || { kg: 0 }).kg;
+  };
   const linePrice = (l) => l.free ? 0 : Number(l.price) > 0 ? Number(l.price) : skuPrice(l.type, l.pack);
   const lineKg = (l) => {
     const p = pPack(l.pack);
@@ -2618,7 +2679,7 @@ function startApp() {
       prevOn: false
     };
   }
-  const docNo = (t, n) => (t === "inv" ? "\u0641-" : "\u062A-") + faNum(n);
+  const docNo = (t, n) => (t === "inv" ? "ف-" : "ت-") + faNum(n);
   function pendingOrders() {
     const out = [];
     state.clinics.forEach((c) => groupsOf(c).forEach((G) => {
@@ -2631,7 +2692,7 @@ function startApp() {
     let pk = d.pk;
     if (!pk) {
       const pn = String(d.packName || d.product || "");
-      pk = pn.indexOf("\u0646\u06CC\u0645") >= 0 ? "half" : pn.indexOf("\u06F1\u06F0") >= 0 || pn.indexOf("\u06A9\u06CC\u0633\u0647") >= 0 ? "bag" : pn.indexOf("\u06F2 ") >= 0 ? "bucket2" : pn.indexOf("\u0633\u0637\u0644") >= 0 || pn.indexOf("\u06F3") >= 0 ? "bucket" : "";
+      pk = pn.indexOf("نیم") >= 0 ? "half" : pn.indexOf("۱۰") >= 0 || pn.indexOf("کیسه") >= 0 ? "bag" : pn.indexOf("۲ ") >= 0 ? "bucket2" : pn.indexOf("سطل") >= 0 || pn.indexOf("۳") >= 0 ? "bucket" : "";
     }
     if (!tk || !pk) return null;
     const p = Number(d.unitPrice) || Math.round((Number(d.plannedAmount || d.amount) || 0) / (Number(d.qty) || 1));
@@ -2641,31 +2702,47 @@ function startApp() {
     const po = pendingOrders();
     let h = "";
     const ao = allOrders();
-    h += `<h2 class="pg">\u0633\u0641\u0627\u0631\u0634\u200C\u0647\u0627\u061B \u0628\u0631\u0627\u06CC \u062F\u06CC\u062F\u0646 \u0641\u0627\u06A9\u062A\u0648\u0631 \u0631\u0648\u06CC \u0647\u0631 \u0633\u0641\u0627\u0631\u0634 \u0628\u0632\u0646 <span class="n">${faNum(ao.length)}</span></h2>`;
+    h += `<h2 class="pg">سفارش\u200Cها؛ برای دیدن فاکتور روی هر سفارش بزن <span class="n">${faNum(ao.length)}</span></h2>`;
     h += ao.length ? `<div class="olist">${ao.map(({ c, G }) => {
       const k = G.d0.kind, ty = k === "sample" ? "del" : "inv", kk = isPF(k) ? "sale" : k, done = !!(G.d0.invoiceNo || G.d0.formNo);
-      return `<div class="orow"><button class="obtn" data-act="invDirect" data-oc="${esc(c.id)}" data-gk="${esc(G.k)}" data-t="${ty}" data-k="${kk}"><span class="on">${esc(c.name)}</span><span class="om"><span class="pill ${kindPill(G)}">${kindLabel(G)}</span><small>${fa(G.d0.date)}</small>${done ? '<span class="pill s-ordered">\u0641\u0627\u06A9\u062A\u0648\u0631 \u0634\u062F</span>' : ""}</span></button></div>`;
-    }).join("")}</div>` : '<div class="empty">\u0647\u0646\u0648\u0632 \u0633\u0641\u0627\u0631\u0634\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.</div>';
-    h += `<details class="grp"><summary><h2>\u0641\u0627\u06A9\u062A\u0648\u0631 \u06CC\u0627 \u0641\u0631\u0645 \u0622\u0632\u0627\u062F (\u0628\u062F\u0648\u0646 \u0633\u0641\u0627\u0631\u0634)</h2><span class="chev"></span></summary><div class="panel"><button class="actbtn" data-act="invStart" data-t="inv"><span>\u0641\u0627\u06A9\u062A\u0648\u0631 \u0631\u0633\u0645\u06CC \u062C\u062F\u06CC\u062F<small>\u0628\u0627 \u0645\u0634\u062E\u0635\u0627\u062A \u0641\u0631\u0648\u0634\u0646\u062F\u0647\u060C \u0645\u0627\u0644\u06CC\u0627\u062A \u0648 \u062C\u0645\u0639 \u06A9\u0644</small></span></button>
-  <button class="actbtn" data-act="invStart" data-t="del"><span>\u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644 \u062C\u062F\u06CC\u062F<small>\u0641\u0631\u0648\u0634\u060C \u0627\u0645\u0627\u0646\u06CC\u060C \u0646\u0645\u0648\u0646\u0647 \u06CC\u0627 \u0622\u0632\u0645\u0648\u0646 \u062A\u063A\u0630\u06CC\u0647\u200C\u0627\u06CC\u060C \u0628\u062F\u0648\u0646 \u0642\u06CC\u0645\u062A</small></span></button></div></details>
-  <div class="panel" style="margin-top:8px"><button class="actbtn" data-go="set"><span>\u0642\u06CC\u0645\u062A\u200C\u0647\u0627 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A<small>\u0644\u06CC\u0633\u062A \u0642\u06CC\u0645\u062A \u062B\u0627\u0628\u062A\u060C \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0646\u0627\u0631\u0646\u06CC\u0627\u060C \u0646\u0631\u062E \u0645\u0627\u0644\u06CC\u0627\u062A</small></span></button></div>`;
+      return `<div class="orow"><button class="obtn" data-act="invDirect" data-oc="${esc(c.id)}" data-gk="${esc(G.k)}" data-t="${ty}" data-k="${kk}"><span class="on">${esc(c.name)}</span><span class="om"><span class="pill ${kindPill(G)}">${kindLabel(G)}</span><small>${fa(G.d0.date)}</small>${done ? '<span class="pill s-ordered">فاکتور شد</span>' : ""}</span></button></div>`;
+    }).join("")}</div>` : '<div class="empty">هنوز سفارشی ثبت نشده.</div>';
+    h += `<details class="grp"><summary><h2>فاکتور یا فرم آزاد (بدون سفارش)</h2><span class="chev"></span></summary><div class="panel"><button class="actbtn" data-act="invStart" data-t="inv"><span>فاکتور رسمی جدید<small>با مشخصات فروشنده، مالیات و جمع کل</small></span></button>
+  <button class="actbtn" data-act="invStart" data-t="del"><span>فرم تحویل جدید<small>فروش، امانی، نمونه یا آزمون تغذیه\u200Cای، بدون قیمت</small></span></button></div></details>
+  <div class="panel" style="margin-top:8px"><button class="actbtn" data-go="set"><span>قیمت\u200Cها و مشخصات<small>لیست قیمت ثابت، اطلاعات نارنیا، نرخ مالیات</small></span></button></div>`;
     const list = state.invs.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-    h += '<h2 class="pg">\u0627\u0633\u0646\u0627\u062F \u0633\u0627\u062E\u062A\u0647\u200C\u0634\u062F\u0647</h2>';
-    h += list.length ? `<div class="list">${list.map((v) => `<button class="pickbtn" data-act="invOpen" data-iid="${esc(v.id)}"><span class="mcol"><b>${esc(v.buyer && v.buyer.name || "")}</b><small class="sline">${v.docType === "inv" ? "\u0641\u0627\u06A9\u062A\u0648\u0631" : "\u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644"} ${docNo(v.docType, v.no)}\u060C ${fa(v.date)}</small></span><span class="pill s-${v.docType === "inv" ? "ordered" : "sample"}">${v.docType === "inv" || v.kind === "sale" || v.kind === "consign" ? fmt(v.total || 0) : IKIND[v.kind]}</span></button>`).join("")}</div>` : '<div class="empty">\u0647\u0646\u0648\u0632 \u0633\u0646\u062F\u06CC \u0633\u0627\u062E\u062A\u0647 \u0646\u0634\u062F\u0647.</div>';
+    h += '<h2 class="pg">اسناد ساخته\u200Cشده</h2>';
+    h += list.length ? `<div class="list">${list.map((v) => `<button class="pickbtn" data-act="invOpen" data-iid="${esc(v.id)}"><span class="mcol"><b>${esc(v.buyer && v.buyer.name || "")}</b><small class="sline">${v.docType === "inv" ? "فاکتور" : "فرم تحویل"} ${docNo(v.docType, v.no)}، ${fa(v.date)}</small></span><span class="pill s-${v.docType === "inv" ? "ordered" : "sample"}">${v.docType === "inv" || v.kind === "sale" || v.kind === "consign" ? fmt(v.total || 0) : IKIND[v.kind]}</span></button>`).join("")}</div>` : '<div class="empty">هنوز سندی ساخته نشده.</div>';
     return h;
+  }
+  function catalogHtml() {
+    const vp = window.__can("view_prices"), dp = window.__can("define_products"), ep = window.__can("edit_prices");
+    let h = '<div class="xcard"><h2>کالاها و قیمت‌ها</h2><div class="sec">';
+    if (!vp && !dp && !ep) return h + '<div class="mline">اجازه‌ی دیدن قیمت‌ها را نداری.</div></div></div>';
+    const list = (state.products || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    h += '<div class="mline">قیمت هر کالا از همین فهرست در سفارش‌ها و فاکتورها می‌آید. تا وقتی قیمت را عوض نکنی همان می‌ماند. سندهای قبلی تغییر نمی‌کنند.</div>';
+    h += list.length ? list.map((x) => `<div class="prow${x.active === false ? " off" : ""}" data-pid="${esc(x.id)}"><div class="pn"><b>${esc(x.name)}</b><small>${esc(prodPack(x))}${x.active === false ? " · غیرفعال" : ""}</small></div>
+    ${ep ? `<input class="ltr" data-pp="price" type="number" min="0" inputmode="numeric" value="${esc(x.price)}" aria-label="قیمت (تومان)"><span class="pu">تومان</span>` : vp ? `<b class="pu2">${fmt(x.price)} تومان</b>` : ""}
+    <div class="pbtns">${ep ? `<button class="btn small" data-act="prSave" data-pid="${esc(x.id)}">ذخیره قیمت</button>` : ""}${dp ? `<button class="btn small" data-act="prToggle" data-pid="${esc(x.id)}">${x.active === false ? "فعال کن" : "غیرفعال کن"}</button>` : ""}</div></div>`).join("") : '<div class="empty">هنوز کالایی تعریف نشده.</div>';
+    if (dp) {
+      h += `<div class="prnew"><b>کالای جدید</b>
+      <label>نام کالا<input data-pn="name" placeholder="مثلاً گربه بالغ"></label>
+      <div class="grid2"><label>نوع بسته<select data-pn="unit"><option>کیسه</option><option>سطل</option><option>بسته</option><option>عدد</option></select></label><label>وزن بسته (کیلو)<input data-pn="kg" class="ltr" type="number" min="0" step="0.1" inputmode="decimal" placeholder="مثلاً ۳"></label></div>
+      ${ep ? `<label>قیمت (تومان)<input data-pn="price" class="ltr" type="number" min="0" inputmode="numeric"></label>` : '<div class="mline">قیمت را کسی که «تعیین قیمت» دارد می‌گذارد.</div>'}
+      <button class="btn primary" data-act="prAdd">افزودن کالا</button></div>`;
+    }
+    return h + "</div></div>";
   }
   function viewSet() {
     const s = state.set, S = s.seller;
-    let h = '<div class="note">\u0627\u06CC\u0646 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0631\u0648\u06CC \u0641\u0627\u06A9\u062A\u0648\u0631 \u0648 \u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644 \u0686\u0627\u067E \u0645\u06CC\u200C\u0634\u0648\u062F \u0648 \u062A\u063A\u06CC\u06CC\u0631\u0634 \u0631\u0648\u06CC \u0627\u0633\u0646\u0627\u062F \u0642\u0628\u0644\u06CC \u0627\u062B\u0631 \u0646\u062F\u0627\u0631\u062F.</div>';
-    h += `<div class="xcard"><h2>\u0645\u0634\u062E\u0635\u0627\u062A \u0646\u0627\u0631\u0646\u06CC\u0627</h2><div class="sec">
-  <label>\u0646\u0627\u0645 \u0628\u0631\u0646\u062F<input data-s="name" value="${esc(S.name)}"></label>
-  <label>\u0646\u0627\u0645 \u06A9\u0627\u0645\u0644 \u0641\u0631\u0648\u0634\u0646\u062F\u0647 (\u062F\u0631 \u06A9\u0627\u062F\u0631 \u0641\u0631\u0648\u0634\u0646\u062F\u0647)<input data-s="legal" value="${esc(S.legal || "")}"></label>
-  <div class="grid2"><label>\u0634\u0645\u0627\u0631\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC<input data-s="econ" class="ltr" inputmode="numeric" value="${esc(S.econ)}"></label><label>\u062A\u0644\u0641\u0646<input data-s="phone" class="ltr" inputmode="tel" value="${esc(S.phone)}"></label></div>
-  <div class="grid2"><label>\u06A9\u062F \u067E\u0633\u062A\u06CC<input data-s="postal" class="ltr" inputmode="numeric" value="${esc(S.postal)}"></label><label>\u0646\u0631\u062E \u0645\u0627\u0644\u06CC\u0627\u062A (\u062F\u0631\u0635\u062F)<input data-t="tax" type="number" min="0" max="100" inputmode="decimal" value="${esc(s.tax)}"></label></div>
-  <label>\u0622\u062F\u0631\u0633<input data-s="address" value="${esc(S.address)}"></label></div></div>`;
-    h += `<div class="xcard"><h2>\u0642\u06CC\u0645\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A</h2><div class="sec"><label>\u0642\u06CC\u0645\u062A \u0647\u0631 \u06A9\u06CC\u0644\u0648\u06AF\u0631\u0645 (\u062A\u0648\u0645\u0627\u0646)<input data-ppk="1" type="number" min="0" inputmode="numeric" value="${s.pricePerKg || ""}" placeholder="\u0645\u062B\u0644\u0627\u064B \u06F7\u06F5\u06F0\u06F0\u06F0\u06F0"></label>
-  <div class="mline">\u0642\u06CC\u0645\u062A \u0647\u0631 \u0628\u0633\u062A\u0647 \u0627\u0632 \u0631\u0648\u06CC \u0648\u0632\u0646\u0634 \u062D\u0633\u0627\u0628 \u0645\u06CC\u200C\u0634\u0648\u062F \u0648 \u0647\u0645\u0647\u200C\u06CC \u0645\u062D\u0635\u0648\u0644\u0627\u062A (\u0633\u06AF \u0648 \u06AF\u0631\u0628\u0647) \u06CC\u06A9 \u0642\u06CC\u0645\u062A \u062F\u0627\u0631\u0646\u062F:</div>
-  ${PPACKS.map((p) => `<div class="arow"><span>${packName(p)}</span><b>${fmt(skuPrice("", p.k))} \u062A\u0648\u0645\u0627\u0646</b></div>`).join("")}</div></div>`;
+    let h = '<div class="note">این اطلاعات روی فاکتور و فرم تحویل چاپ می\u200Cشود و تغییرش روی اسناد قبلی اثر ندارد.</div>';
+    h += `<div class="xcard"><h2>مشخصات نارنیا</h2><div class="sec">
+  <label>نام برند<input data-s="name" value="${esc(S.name)}"></label>
+  <label>نام کامل فروشنده (در کادر فروشنده)<input data-s="legal" value="${esc(S.legal || "")}"></label>
+  <div class="grid2"><label>شماره اقتصادی<input data-s="econ" class="ltr" inputmode="numeric" value="${esc(S.econ)}"></label><label>تلفن<input data-s="phone" class="ltr" inputmode="tel" value="${esc(S.phone)}"></label></div>
+  <div class="grid2"><label>کد پستی<input data-s="postal" class="ltr" inputmode="numeric" value="${esc(S.postal)}"></label><label>نرخ مالیات (درصد)<input data-t="tax" type="number" min="0" max="100" inputmode="decimal" value="${esc(s.tax)}"${window.__can("edit_prices") ? "" : " disabled"}></label></div>
+  <label>آدرس<input data-s="address" value="${esc(S.address)}"></label></div></div>`;
+    h += catalogHtml();
     if (state.setNote) h += `<div class="mline" style="text-align:center">${esc(state.setNote)}</div>`;
     return h;
   }
@@ -2673,66 +2750,66 @@ function startApp() {
   const fmDef = () => ({ type: "", pack: "", qty: 1, batch: "", price: "", edit: -1 });
   function rowCells(d, l, i) {
     const priced = d.kind === "sale" || d.kind === "consign", kg = lineKg(l), p = pPack(l.pack);
-    return `<tr><td>${faNum(i + 1)}</td><td class="tl">${esc(pType(l.type).n)}<small>${esc(packName(p))}${priced ? l.free ? "\u060C \u0631\u0627\u06CC\u06AF\u0627\u0646" : "\u060C " + fmt(linePrice(l)) : ""}</small>${l.batch ? `<small>\u0628\u0686: ${esc(l.batch)}</small>` : ""}</td><td>${faNum(l.qty)}</td><td>${kgF(kg)}</td>${priced ? `<td>${fmt(lineAmt(l, d.kind))}</td>` : ""}<td class="ta"><button class="btn small" data-act="rowEdit" data-i="${i}">\u0648\u06CC\u0631\u0627\u06CC\u0634</button><button class="btn small danger" data-act="rowDel" data-i="${i}">\u062D\u0630\u0641</button></td></tr>`;
+    return `<tr><td>${faNum(i + 1)}</td><td class="tl">${esc(pType(l.type).n)}<small>${esc(packName(p))}${priced ? l.free ? "، رایگان" : "، " + fmt(linePrice(l)) : ""}</small>${l.batch ? `<small>بچ: ${esc(l.batch)}</small>` : ""}</td><td>${faNum(l.qty)}</td><td>${kgF(kg)}</td>${priced ? `<td>${fmt(lineAmt(l, d.kind))}</td>` : ""}<td class="ta"><button class="btn small" data-act="rowEdit" data-i="${i}">ویرایش</button><button class="btn small danger" data-act="rowDel" data-i="${i}">حذف</button></td></tr>`;
   }
   function itemsHtml(d) {
     const f = d.form || (d.form = fmDef()), priced = d.kind === "sale" || d.kind === "consign";
     const q = d.lines.reduce((s, l) => s + Number(l.qty || 0), 0), kg = d.lines.reduce((s, l) => s + lineKg(l), 0);
-    let h = `<div class="addbox"><b>${f.edit >= 0 ? "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0631\u062F\u06CC\u0641 " + faNum(f.edit + 1) : "\u0627\u0641\u0632\u0648\u062F\u0646 \u06A9\u0627\u0644\u0627"}</b>
-  <label>\u0645\u062D\u0635\u0648\u0644<select data-fm="type"><option value="">\u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F</option>${PTYPES.filter((t) => t.k !== "catK" || f.type === "catK").map((t) => `<option value="${t.k}"${f.type === t.k ? " selected" : ""}>${t.n}</option>`).join("")}</select></label>
-  <label>\u0645\u062F\u0644<select data-fm="pack"><option value="">\u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F</option>${PPACKS.filter((p) => p.k !== "half" || f.pack === "half").filter((p) => !(f.type && f.type.startsWith("cat") && p.k === "bucket") && !(f.type && f.type.startsWith("dog") && (p.k === "bucket2" || p.k === "bag"))).map((p) => `<option value="${p.k}"${f.pack === p.k ? " selected" : ""}>${packName(p)}</option>`).join("")}</select></label>
-  <div class="grid2"><label>\u062A\u0639\u062F\u0627\u062F<span class="qrow"><button class="chip2" data-act="fmQty" data-d="-1" aria-label="\u06A9\u0645">\u2212</button><input data-fm="qty" type="number" min="1" inputmode="numeric" value="${esc(f.qty)}"><button class="chip2" data-act="fmQty" data-d="1" aria-label="\u0632\u06CC\u0627\u062F">+</button></span></label>
-  <label>\u0634\u0645\u0627\u0631\u0647 \u0628\u0686<input data-fm="batch" class="ltr" placeholder="\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC" value="${esc(f.batch)}"></label></div>
-  ${priced ? `<label>\u0642\u06CC\u0645\u062A \u062F\u0644\u062E\u0648\u0627\u0647 (\u062E\u0627\u0644\u06CC = \u0642\u06CC\u0645\u062A \u0644\u06CC\u0633\u062A)<input data-fm="price" type="number" min="0" inputmode="numeric" value="${esc(f.price)}"></label><label class="chk"><input type="checkbox" data-fm="free"${f.free ? " checked" : ""}> \u0631\u0627\u06CC\u06AF\u0627\u0646 (\u0647\u062F\u06CC\u0647)</label>` : ""}
-  <div class="grid2"><button class="btn primary big" data-act="fmAdd">${f.edit >= 0 ? "\u0630\u062E\u06CC\u0631\u0647\u200C\u06CC \u0631\u062F\u06CC\u0641" : "\u062B\u0628\u062A \u062F\u0631 \u0641\u0627\u06A9\u062A\u0648\u0631"}</button>${f.edit >= 0 ? '<button class="btn big" data-act="fmCancel">\u0627\u0646\u0635\u0631\u0627\u0641</button>' : "<span></span>"}</div></div>`;
-    h += d.lines.length ? `<div class="tblwrap"><table class="itbl"><thead><tr><th>\u0631\u062F\u06CC\u0641</th><th>\u0634\u0631\u062D \u06A9\u0627\u0644\u0627</th><th>\u062A\u0639\u062F\u0627\u062F</th><th>\u0648\u0632\u0646</th>${priced ? "<th>\u0645\u0628\u0644\u063A</th>" : ""}<th></th></tr></thead><tbody>${d.lines.map((l, i) => rowCells(d, l, i)).join("")}</tbody><tfoot><tr><td colspan="2">\u062C\u0645\u0639</td><td>${faNum(q)}</td><td>${kgF(kg)}</td>${priced ? "<td></td>" : ""}<td></td></tr></tfoot></table></div>` : '<div class="empty">\u0647\u0646\u0648\u0632 \u0631\u062F\u06CC\u0641\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647. \u06A9\u0627\u0644\u0627 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u0648 \xAB\u062B\u0628\u062A \u062F\u0631 \u0641\u0627\u06A9\u062A\u0648\u0631\xBB \u0631\u0627 \u0628\u0632\u0646\u06CC\u062F.</div>';
+    let h = `<div class="addbox"><b>${f.edit >= 0 ? "ویرایش ردیف " + faNum(f.edit + 1) : "افزودن کالا"}</b>
+  <label>محصول<select data-fm="type"><option value="">انتخاب کنید</option>${typesFor(f.type).map((t) => `<option value="${t.k}"${f.type === t.k ? " selected" : ""}>${t.n}</option>`).join("")}</select></label>
+  <label>مدل<select data-fm="pack"><option value="">انتخاب کنید</option>${packsFor(f.type, f.pack).map((p) => `<option value="${p.k}"${f.pack === p.k ? " selected" : ""}>${packName(p)}</option>`).join("")}</select></label>
+  <div class="grid2"><label>تعداد<span class="qrow"><button class="chip2" data-act="fmQty" data-d="-1" aria-label="کم">−</button><input data-fm="qty" type="number" min="1" inputmode="numeric" value="${esc(f.qty)}"><button class="chip2" data-act="fmQty" data-d="1" aria-label="زیاد">+</button></span></label>
+  <label>شماره بچ<input data-fm="batch" class="ltr" placeholder="اختیاری" value="${esc(f.batch)}"></label></div>
+  ${priced && canPrice() ? `<label>قیمت دلخواه (خالی = قیمت لیست)<input data-fm="price" type="number" min="0" inputmode="numeric" value="${esc(f.price)}"></label><label class="chk"><input type="checkbox" data-fm="free"${f.free ? " checked" : ""}> رایگان (هدیه)</label>` : priced ? `<div class="mline">قیمت از فهرست کالاها می‌آید.</div>` : ""}
+  <div class="grid2"><button class="btn primary big" data-act="fmAdd">${f.edit >= 0 ? "ذخیره\u200Cی ردیف" : "ثبت در فاکتور"}</button>${f.edit >= 0 ? '<button class="btn big" data-act="fmCancel">انصراف</button>' : "<span></span>"}</div></div>`;
+    h += d.lines.length ? `<div class="tblwrap"><table class="itbl"><thead><tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>وزن</th>${priced ? "<th>مبلغ</th>" : ""}<th></th></tr></thead><tbody>${d.lines.map((l, i) => rowCells(d, l, i)).join("")}</tbody><tfoot><tr><td colspan="2">جمع</td><td>${faNum(q)}</td><td>${kgF(kg)}</td>${priced ? "<td></td>" : ""}<td></td></tr></tfoot></table></div>` : '<div class="empty">هنوز ردیفی ثبت نشده. کالا را انتخاب و \xABثبت در فاکتور\xBB را بزنید.</div>';
     return h;
   }
   function buyerHtml(d, isInv) {
     const sel = d.clinicId && d.clinicId !== "__new" ? getC(d.clinicId) : null;
-    if (sel) return `<div class="selbuyer"><b>${esc(sel.name)}</b><span class="mline">${esc(d.buyer.phone || "")} ${esc(d.buyer.address || "")}</span><button class="btn small" data-act="ivBuyerClear">\u062A\u063A\u06CC\u06CC\u0631</button></div>
-   <details class="more"><summary>\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u0634\u062E\u0635\u0627\u062A${isInv ? " \u0648 \u06A9\u062F \u0627\u0642\u062A\u0635\u0627\u062F\u06CC" : ""}</summary><div class="sec"><label>\u062A\u0644\u0641\u0646<input data-b="phone" class="ltr" value="${esc(d.buyer.phone)}"></label><label>\u0622\u062F\u0631\u0633<input data-b="address" value="${esc(d.buyer.address)}"></label>${isInv ? `<div class="grid2"><label>\u06A9\u062F \u0645\u0644\u06CC / \u0634\u0645\u0627\u0631\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC<input data-b="econ" class="ltr" inputmode="numeric" value="${esc(d.buyer.econ)}"></label><label>\u06A9\u062F \u067E\u0633\u062A\u06CC<input data-b="postal" class="ltr" inputmode="numeric" value="${esc(d.buyer.postal)}"></label></div>` : ""}</div></details>`;
-    if (d.clinicId === "__new") return `<div class="sec"><label>\u0646\u0627\u0645 \u062E\u0631\u06CC\u062F\u0627\u0631<input data-b="name" value="${esc(d.buyer.name)}"></label><div class="grid2"><label>\u062A\u0644\u0641\u0646<input data-b="phone" class="ltr" inputmode="tel" value="${esc(d.buyer.phone)}"></label>${isInv ? `<label>\u06A9\u062F \u0645\u0644\u06CC / \u0634\u0645\u0627\u0631\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC<input data-b="econ" class="ltr" inputmode="numeric" value="${esc(d.buyer.econ)}"></label>` : "<span></span>"}</div><label>\u0622\u062F\u0631\u0633<input data-b="address" value="${esc(d.buyer.address)}"></label>${isInv ? `<label>\u06A9\u062F \u067E\u0633\u062A\u06CC<input data-b="postal" class="ltr" inputmode="numeric" value="${esc(d.buyer.postal)}"></label>` : ""}<div class="mline">\u0628\u0627 \u062B\u0628\u062A \u0633\u0646\u062F\u060C \u0627\u06CC\u0646 \u062E\u0631\u06CC\u062F\u0627\u0631 \u0628\u0647 \xAB\u0645\u0631\u0627\u06A9\u0632\xBB \u0627\u0636\u0627\u0641\u0647 \u0645\u06CC\u200C\u0634\u0648\u062F.</div><button class="btn small" data-act="ivBuyerClear" style="justify-self:start">\u0628\u0627\u0632\u06AF\u0634\u062A \u0628\u0647 \u0644\u06CC\u0633\u062A</button></div>`;
-    if (!d.cOpen) return `<button class="cbtn" data-act="ivCToggle"><span>\u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0631\u06A9\u0632\u2026</span><span aria-hidden="true">\u25BE</span></button>`;
-    return `<button class="cbtn open" data-act="ivCToggle"><span>\u0627\u0646\u062A\u062E\u0627\u0628 \u0645\u0631\u06A9\u0632</span><span aria-hidden="true">\u25B4</span></button><div class="cpanel"><input data-v="cq" id="cq" class="qsearch" placeholder="\u062C\u0633\u062A\u062C\u0648\u06CC \u0646\u0627\u0645 \u0645\u0631\u06A9\u0632\u2026" value="${esc(d.cq)}" autocomplete="off"><button class="btn" data-act="ivNewBuyer" style="width:100%;margin-bottom:8px">+ \u062E\u0631\u06CC\u062F\u0627\u0631 \u062C\u062F\u06CC\u062F</button><div class="list cscroll" id="cres">${cresHtml(d)}</div></div>`;
+    if (sel) return `<div class="selbuyer"><b>${esc(sel.name)}</b><span class="mline">${esc(d.buyer.phone || "")} ${esc(d.buyer.address || "")}</span><button class="btn small" data-act="ivBuyerClear">تغییر</button></div>
+   <details class="more"><summary>ویرایش مشخصات${isInv ? " و کد اقتصادی" : ""}</summary><div class="sec"><label>تلفن<input data-b="phone" class="ltr" value="${esc(d.buyer.phone)}"></label><label>آدرس<input data-b="address" value="${esc(d.buyer.address)}"></label>${isInv ? `<div class="grid2"><label>کد ملی / شماره اقتصادی<input data-b="econ" class="ltr" inputmode="numeric" value="${esc(d.buyer.econ)}"></label><label>کد پستی<input data-b="postal" class="ltr" inputmode="numeric" value="${esc(d.buyer.postal)}"></label></div>` : ""}</div></details>`;
+    if (d.clinicId === "__new") return `<div class="sec"><label>نام خریدار<input data-b="name" value="${esc(d.buyer.name)}"></label><div class="grid2"><label>تلفن<input data-b="phone" class="ltr" inputmode="tel" value="${esc(d.buyer.phone)}"></label>${isInv ? `<label>کد ملی / شماره اقتصادی<input data-b="econ" class="ltr" inputmode="numeric" value="${esc(d.buyer.econ)}"></label>` : "<span></span>"}</div><label>آدرس<input data-b="address" value="${esc(d.buyer.address)}"></label>${isInv ? `<label>کد پستی<input data-b="postal" class="ltr" inputmode="numeric" value="${esc(d.buyer.postal)}"></label>` : ""}<div class="mline">با ثبت سند، این خریدار به \xABمراکز\xBB اضافه می\u200Cشود.</div><button class="btn small" data-act="ivBuyerClear" style="justify-self:start">بازگشت به لیست</button></div>`;
+    if (!d.cOpen) return `<button class="cbtn" data-act="ivCToggle"><span>انتخاب مرکز…</span><span aria-hidden="true">▾</span></button>`;
+    return `<button class="cbtn open" data-act="ivCToggle"><span>انتخاب مرکز</span><span aria-hidden="true">▴</span></button><div class="cpanel"><input data-v="cq" id="cq" class="qsearch" placeholder="جستجوی نام مرکز…" value="${esc(d.cq)}" autocomplete="off"><button class="btn" data-act="ivNewBuyer" style="width:100%;margin-bottom:8px">+ خریدار جدید</button><div class="list cscroll" id="cres">${cresHtml(d)}</div></div>`;
   }
   function cresHtml(d) {
     const q = (d.cq || "").trim();
     const l = state.clinics.filter((c) => !q || String(c.name || "").includes(q)).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "fa"));
-    return l.map((c) => `<button class="pickbtn" data-act="ivPickC" data-pc="${esc(c.id)}"><span class="mcol"><b>${esc(c.name)}</b><small class="sline">${esc(c.district || c.address || "")}</small></span></button>`).join("") || '<div class="empty">\u0645\u0631\u06A9\u0632\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F</div>';
+    return l.map((c) => `<button class="pickbtn" data-act="ivPickC" data-pc="${esc(c.id)}"><span class="mcol"><b>${esc(c.name)}</b><small class="sline">${esc(c.district || c.address || "")}</small></span></button>`).join("") || '<div class="empty">مرکزی پیدا نشد</div>';
   }
   function viewInvNew() {
     if (!state.invd) state.invd = newDraft("inv");
     const d = state.invd, isInv = d.docType === "inv", priced = d.kind === "sale" || d.kind === "consign";
     const kinds = isInv ? ["sale", "consign"] : ["sale", "consign", "sample", "trial"];
     const pays = d.kind === "consign" ? [30, 60] : [0, 30, 60];
-    let h = `<div class="seg" role="group"><button data-act="ivType" data-t="inv" aria-pressed="${isInv}">\u0641\u0627\u06A9\u062A\u0648\u0631 \u0631\u0633\u0645\u06CC</button><button data-act="ivType" data-t="del" aria-pressed="${!isInv}">\u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644</button></div>`;
-    h += `<div class="xcard"><h2>\u062E\u0631\u06CC\u062F\u0627\u0631</h2>${buyerHtml(d, isInv)}</div>`;
+    let h = `<div class="seg" role="group"><button data-act="ivType" data-t="inv" aria-pressed="${isInv}">فاکتور رسمی</button><button data-act="ivType" data-t="del" aria-pressed="${!isInv}">فرم تحویل</button></div>`;
+    h += `<div class="xcard"><h2>خریدار</h2>${buyerHtml(d, isInv)}</div>`;
     const eg = (n, items) => `<div class="eqgrid" style="grid-template-columns:repeat(${n},1fr)">${items}</div>`;
-    h += `<div class="xcard"><h2>${isInv ? "\u0646\u0648\u0639 \u0641\u0627\u06A9\u062A\u0648\u0631" : "\u0646\u0648\u0639 \u062A\u062D\u0648\u06CC\u0644"}</h2>${eg(2, kinds.map((k) => chip("ivKind", `data-k="${k}"`, IKIND[k], d.kind === k)).join(""))}</div>`;
-    h += `<div class="xcard"><h2>\u062A\u0627\u0631\u06CC\u062E <small class="dnow">${fa(d.date)}</small></h2>${eg(3, chip("ivDate", 'data-off="0"', "\u0627\u0645\u0631\u0648\u0632", d.date === addDays(0)) + chip("ivDate", 'data-off="-1"', "\u062F\u06CC\u0631\u0648\u0632", d.date === addDays(-1)) + '<button class="chip2" data-act="toggleJp">\u062A\u0627\u0631\u06CC\u062E \u062F\u06CC\u06AF\u0631</button>')}<div class="fld"><div class="jw2" hidden style="margin-top:8px">${jpick("", d.date)}</div></div></div>`;
-    if (priced) h += `<div class="xcard"><h2>${d.kind === "consign" ? "\u0645\u0647\u0644\u062A \u062A\u0633\u0648\u06CC\u0647" : "\u0634\u0631\u0627\u06CC\u0637 \u062A\u0633\u0648\u06CC\u0647"}</h2>${eg(pays.length + 1, pays.map((n) => chip("ivPay", `data-n="${n}"`, n ? faNum(n) + " \u0631\u0648\u0632\u0647" : "\u0646\u0642\u062F\u06CC", !d.payCustom && d.payDays === n)).join("") + chip("ivPayC", "", "\u062F\u0644\u062E\u0648\u0627\u0647", d.payCustom))}
-   ${d.payCustom ? `<label style="margin-top:8px">\u062A\u0639\u062F\u0627\u062F \u0631\u0648\u0632 (\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC)<input data-v="payc" type="number" min="1" inputmode="numeric" value="${d.payDays || ""}" placeholder="\u0645\u062B\u0644\u0627\u064B \u06F4\u06F5"></label>` : ""}
-   <label style="margin-top:8px">\u062A\u0648\u0636\u06CC\u062D \u0634\u0631\u0627\u06CC\u0637 \u062A\u0633\u0648\u06CC\u0647 (\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC)<input data-v="paynote" value="${esc(d.payNote || "")}" placeholder="\u0645\u062B\u0644\u0627\u064B \u0686\u06A9 \u06F3 \u0645\u0627\u0647\u0647 \u06CC\u0627 \u062A\u0633\u0648\u06CC\u0647 \u067E\u0633 \u0627\u0632 \u0641\u0631\u0648\u0634 \u06F2\u06F0 \u06A9\u06CC\u0633\u0647"></label>
-   ${d.payDays > 0 ? `<div class="mline" style="margin-top:6px">\u0633\u0631\u0631\u0633\u06CC\u062F \u062E\u0648\u062F\u06A9\u0627\u0631: <b>${fa(addTo(d.date, d.payDays))}</b></div>` : ""}</div>`;
-    h += `<div class="xcard"><h2>\u0627\u0642\u0644\u0627\u0645</h2><div class="sec">${itemsHtml(d)}</div></div>`;
-    h += `<div class="xcard"><h2>\u062A\u0648\u0636\u06CC\u062D\u0627\u062A</h2><textarea data-v="note" rows="2" placeholder="\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC">${esc(d.note)}</textarea></div>`;
+    h += `<div class="xcard"><h2>${isInv ? "نوع فاکتور" : "نوع تحویل"}</h2>${eg(2, kinds.map((k) => chip("ivKind", `data-k="${k}"`, IKIND[k], d.kind === k)).join(""))}</div>`;
+    h += `<div class="xcard"><h2>تاریخ <small class="dnow">${fa(d.date)}</small></h2>${eg(3, chip("ivDate", 'data-off="0"', "امروز", d.date === addDays(0)) + chip("ivDate", 'data-off="-1"', "دیروز", d.date === addDays(-1)) + '<button class="chip2" data-act="toggleJp">تاریخ دیگر</button>')}<div class="fld"><div class="jw2" hidden style="margin-top:8px">${jpick("", d.date)}</div></div></div>`;
+    if (priced) h += `<div class="xcard"><h2>${d.kind === "consign" ? "مهلت تسویه" : "شرایط تسویه"}</h2>${eg(pays.length + 1, pays.map((n) => chip("ivPay", `data-n="${n}"`, n ? faNum(n) + " روزه" : "نقدی", !d.payCustom && d.payDays === n)).join("") + chip("ivPayC", "", "دلخواه", d.payCustom))}
+   ${d.payCustom ? `<label style="margin-top:8px">تعداد روز (اختیاری)<input data-v="payc" type="number" min="1" inputmode="numeric" value="${d.payDays || ""}" placeholder="مثلاً ۴۵"></label>` : ""}
+   <label style="margin-top:8px">توضیح شرایط تسویه (اختیاری)<input data-v="paynote" value="${esc(d.payNote || "")}" placeholder="مثلاً چک ۳ ماهه یا تسویه پس از فروش ۲۰ کیسه"></label>
+   ${d.payDays > 0 ? `<div class="mline" style="margin-top:6px">سررسید خودکار: <b>${fa(addTo(d.date, d.payDays))}</b></div>` : ""}</div>`;
+    h += `<div class="xcard"><h2>اقلام</h2><div class="sec">${itemsHtml(d)}</div></div>`;
+    h += `<div class="xcard"><h2>توضیحات</h2><textarea data-v="note" rows="2" placeholder="اختیاری">${esc(d.note)}</textarea></div>`;
     h += `<div class="xcard" id="ivsum">${sumHtml(d)}</div>`;
-    h += `<div class="grid2"><button class="btn big" data-act="ivPrev">\u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634</button><button class="btn primary big" data-act="ivSave">\u062B\u0628\u062A \u0648 \u0633\u0627\u062E\u062A PDF</button></div>`;
-    if (d.prevOn && state.prevImg) h += `<div class="xcard" id="prevbox" style="padding:10px!important"><h2>\u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 ${isInv ? "\u0641\u0627\u06A9\u062A\u0648\u0631" : "\u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644"} (\u062B\u0628\u062A\u200C\u0646\u0634\u062F\u0647)</h2><img alt="\u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" src="${state.prevImg}"></div>`;
+    h += `<div class="grid2"><button class="btn big" data-act="ivPrev">پیش\u200Cنمایش</button><button class="btn primary big" data-act="ivSave">ثبت و ساخت PDF</button></div>`;
+    if (d.prevOn && state.prevImg) h += `<div class="xcard" id="prevbox" style="padding:10px!important"><h2>پیش\u200Cنمایش ${isInv ? "فاکتور" : "فرم تحویل"} (ثبت\u200Cنشده)</h2><img alt="پیش\u200Cنمایش" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" src="${state.prevImg}"></div>`;
     return h;
   }
   function sumHtml(d) {
     const t = invTotals(d);
-    if (!(d.kind === "sale" || d.kind === "consign")) return '<div class="mline">\u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0646\u0648\u0639 \u062A\u062D\u0648\u06CC\u0644\u060C \u0642\u06CC\u0645\u062A \u0644\u0627\u0632\u0645 \u0646\u06CC\u0633\u062A.</div>';
-    return `<div class="arow"><span>\u062C\u0645\u0639 \u0627\u0642\u0644\u0627\u0645</span><b>${fmt(t.sub)} \u062A\u0648\u0645\u0627\u0646</b></div>${d.docType === "inv" ? `<div class="arow"><span>\u0645\u0627\u0644\u06CC\u0627\u062A (${faNum(t.rate)}\u066A)</span><b>\u2014</b></div>` : ""}<div class="arow"><span><b>\u0645\u0628\u0644\u063A \u0646\u0647\u0627\u06CC\u06CC</b></span><b class="due" style="color:var(--br2)">${fmt(d.docType === "inv" ? t.sub : t.total)} \u062A\u0648\u0645\u0627\u0646</b></div>`;
+    if (!(d.kind === "sale" || d.kind === "consign")) return '<div class="mline">برای این نوع تحویل، قیمت لازم نیست.</div>';
+    return `<div class="arow"><span>جمع اقلام</span><b>${fmt(t.sub)} تومان</b></div>${d.docType === "inv" ? `<div class="arow"><span>مالیات (${faNum(t.rate)}٪)</span><b>—</b></div>` : ""}<div class="arow"><span><b>مبلغ نهایی</b></span><b class="due" style="color:var(--br2)">${fmt(d.docType === "inv" ? t.sub : t.total)} تومان</b></div>`;
   }
   function viewInvView() {
     const v = state.invv;
     if (!v) return viewInv();
-    return `<div class="xcard" style="padding:10px!important"><img id="pdfimg" alt="\u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0633\u0646\u062F" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" src="${state.invImg || ""}"></div>
-  <div class="grid2" style="margin-block:8px"><button class="btn primary" data-act="invPdf">\u062F\u0627\u0646\u0644\u0648\u062F PDF</button><button class="btn" data-go="inv">\u0641\u0647\u0631\u0633\u062A \u0627\u0633\u0646\u0627\u062F</button></div>
-  <div class="mline" style="text-align:center">${v.docType === "inv" ? "\u0641\u0627\u06A9\u062A\u0648\u0631" : "\u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644"} ${docNo(v.docType, v.no)} \u062B\u0628\u062A \u0634\u062F${v.clinicId && v.clinicId !== "__new" ? " \u0648 \u062A\u062D\u0648\u06CC\u0644\u200C\u0647\u0627 \u062F\u0631 \u067E\u0631\u0648\u0646\u062F\u0647\u200C\u06CC \u0645\u0631\u06A9\u0632 \u0622\u0645\u062F" : ""}.</div>`;
+    return `<div class="xcard" style="padding:10px!important"><img id="pdfimg" alt="پیش\u200Cنمایش سند" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" src="${state.invImg || ""}"></div>
+  <div class="grid2" style="margin-block:8px"><button class="btn primary" data-act="invPdf">دانلود PDF</button><button class="btn" data-go="inv">فهرست اسناد</button></div>
+  <div class="mline" style="text-align:center">${v.docType === "inv" ? "فاکتور" : "فرم تحویل"} ${docNo(v.docType, v.no)} ثبت شد${v.clinicId && v.clinicId !== "__new" ? " و تحویل\u200Cها در پرونده\u200Cی مرکز آمد" : ""}.</div>`;
   }
   const PW = 1240, PH = 1754;
   const FONT = "'Vazirmatn','YekanBakh','Noto Naskh Arabic',Tahoma,'DejaVu Sans',sans-serif";
@@ -2741,7 +2818,7 @@ function startApp() {
   }
   async function drawDoc(v) {
     try {
-      await Promise.all([document.fonts.load("400 24px Vazirmatn", "\u0646\u0627\u0631\u0646\u06CC\u0627 \u06F1\u06F2\u06F3"), document.fonts.load("700 24px Vazirmatn", "\u0646\u0627\u0631\u0646\u06CC\u0627 \u06F1\u06F2\u06F3")]);
+      await Promise.all([document.fonts.load("400 24px Vazirmatn", "نارنیا ۱۲۳"), document.fonts.load("700 24px Vazirmatn", "نارنیا ۱۲۳")]);
     } catch (_) {
     }
     const cv = document.createElement("canvas");
@@ -2765,8 +2842,8 @@ function startApp() {
           g.font = `${o.w} ${o.size}px ${FONT}`;
         }
         if (g.measureText(t).width > o.max) {
-          while (t.length > 2 && g.measureText(t + "\u2026").width > o.max) t = t.slice(0, -1);
-          t += "\u2026";
+          while (t.length > 2 && g.measureText(t + "…").width > o.max) t = t.slice(0, -1);
+          t += "…";
         }
       }
       g.fillText(t, x2, y2);
@@ -2791,7 +2868,7 @@ function startApp() {
       }
     };
     const S = __spreadValues({}, state.set.seller);
-    S.name = (S.name || "").replace(/^بازرگانی\s*/, "").trim() || "\u0646\u0627\u0631\u0646\u06CC\u0627";
+    S.name = (S.name || "").replace(/^بازرگانی\s*/, "").trim() || "نارنیا";
     const wrapT = (s, x2, y2, mw, o) => {
       o = Object.assign({ size: 25 }, o);
       g.font = `400 ${o.size}px ${FONT}`;
@@ -2810,17 +2887,17 @@ function startApp() {
     };
     const termText = (v2) => {
       const days = Number(v2.payDays) || 0;
-      let base = v2.kind === "consign" ? days ? `\u0645\u0647\u0644\u062A \u062A\u0633\u0648\u06CC\u0647: ${faNum(days)} \u0631\u0648\u0632 (\u062A\u0627 ${fa(v2.due)})` : "\u0627\u0645\u0627\u0646\u06CC" : days ? `\u067E\u0631\u062F\u0627\u062E\u062A ${faNum(days)} \u0631\u0648\u0632\u0647 (\u0633\u0631\u0631\u0633\u06CC\u062F ${fa(v2.due)})` : v2.payCustom ? "" : "\u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0642\u062F\u06CC";
-      return [base, v2.payNote].filter(Boolean).join(" \u2014 ") || "\u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0642\u062F\u06CC";
+      let base = v2.kind === "consign" ? days ? `مهلت تسویه: ${faNum(days)} روز (تا ${fa(v2.due)})` : "امانی" : days ? `پرداخت ${faNum(days)} روزه (سررسید ${fa(v2.due)})` : v2.payCustom ? "" : "پرداخت نقدی";
+      return [base, v2.payNote].filter(Boolean).join(" — ") || "پرداخت نقدی";
     };
     const isInv = v.docType === "inv", priced = v.kind === "sale" || v.kind === "consign";
     Bx(0, 0, PW, 16, BR);
     T(S.name, R, 86, { size: 50, w: 700, c: BR });
-    T("\u063A\u0630\u0627\u06CC \u062E\u0634\u06A9 \u067E\u062A\u060C \u062A\u0648\u0644\u06CC\u062F \u0627\u06CC\u0631\u0627\u0646", R, 134, { size: 24, c: MUT });
-    T(isInv ? v.kind === "consign" ? "\u0641\u0627\u06A9\u062A\u0648\u0631 \u0627\u0645\u0627\u0646\u06CC" : "\u0641\u0627\u06A9\u062A\u0648\u0631 \u0641\u0631\u0648\u0634" : "\u0641\u0631\u0645 \u062A\u062D\u0648\u06CC\u0644 \u0645\u062D\u0635\u0648\u0644", PW / 2, 86, { size: 42, w: 700, al: "center" });
-    T("\u0634\u0645\u0627\u0631\u0647: " + docNo(v.docType, v.no), L, 70, { size: 26, w: 700, al: "left" });
-    T("\u062A\u0627\u0631\u06CC\u062E: " + fa(v.date), L, 114, { size: 26, al: "left" });
-    if (!isInv) T("\u0646\u0648\u0639 \u062A\u062D\u0648\u06CC\u0644: " + IKIND[v.kind], L, 158, { size: 26, al: "left" });
+    T("غذای خشک پت، تولید ایران", R, 134, { size: 24, c: MUT });
+    T(isInv ? v.kind === "consign" ? "فاکتور امانی" : "فاکتور فروش" : "فرم تحویل محصول", PW / 2, 86, { size: 42, w: 700, al: "center" });
+    T("شماره: " + docNo(v.docType, v.no), L, 70, { size: 26, w: 700, al: "left" });
+    T("تاریخ: " + fa(v.date), L, 114, { size: 26, al: "left" });
+    if (!isInv) T("نوع تحویل: " + IKIND[v.kind], L, 158, { size: 26, al: "left" });
     Ln(L, 178, R, 178, INK, 3);
     let y = 200;
     const party = (title, rows2) => {
@@ -2831,18 +2908,18 @@ function startApp() {
       rows2.forEach((r, i) => {
         const yy = y + 48 + 23 + i * 46 + 8;
         T(r[0] + ":", R - 16, yy, { size: 23, c: MUT });
-        T(r[1] || "\u2014", R - 16 - 150, yy, { size: 25, max: W - 190 });
+        T(r[1] || "—", R - 16 - 150, yy, { size: 25, max: W - 190 });
       });
       y += h + 18;
     };
     if (isInv) {
-      const rowsS = [["\u0646\u0627\u0645", S.legal || S.name], ["\u0634\u0645\u0627\u0631\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC", S.econ], ["\u062A\u0644\u0641\u0646", S.phone], ["\u0622\u062F\u0631\u0633", S.address]];
-      party("\u0645\u0634\u062E\u0635\u0627\u062A \u0641\u0631\u0648\u0634\u0646\u062F\u0647", rowsS.filter((r) => r[1] || r[0] === "\u0646\u0627\u0645"));
+      const rowsS = [["نام", S.legal || S.name], ["شماره اقتصادی", S.econ], ["تلفن", S.phone], ["آدرس", S.address]];
+      party("مشخصات فروشنده", rowsS.filter((r) => r[1] || r[0] === "نام"));
     }
     const b = v.buyer || {};
-    const rowsB = isInv ? [["\u0646\u0627\u0645", b.name], ["\u06A9\u062F \u0645\u0644\u06CC / \u0634\u0645\u0627\u0631\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC", b.econ], ["\u062A\u0644\u0641\u0646", b.phone], ["\u06A9\u062F \u067E\u0633\u062A\u06CC", b.postal], ["\u0622\u062F\u0631\u0633", b.address]] : [["\u0646\u0627\u0645 \u062E\u0631\u06CC\u062F\u0627\u0631", b.name], ["\u062A\u0644\u0641\u0646", b.phone], ["\u0622\u062F\u0631\u0633", b.address]];
-    party("\u0645\u0634\u062E\u0635\u0627\u062A \u062E\u0631\u06CC\u062F\u0627\u0631", rowsB.filter((r) => r[1] || r[0].startsWith("\u0646\u0627\u0645")));
-    const cols = isInv ? [["\u0631\u062F\u06CC\u0641", 72], ["\u0634\u0631\u062D \u06A9\u0627\u0644\u0627", 0], ["\u0628\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC", 200], ["\u062A\u0639\u062F\u0627\u062F", 90], ["\u0648\u0632\u0646 (\u06A9\u06CC\u0644\u0648)", 130], ["\u0642\u06CC\u0645\u062A \u0648\u0627\u062D\u062F", 150], ["\u0645\u0628\u0644\u063A", 170]] : [["\u0631\u062F\u06CC\u0641", 72], ["\u0634\u0631\u062D \u06A9\u0627\u0644\u0627", 0], ["\u0628\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC", 230], ["\u062A\u0639\u062F\u0627\u062F", 100], ["\u0648\u0632\u0646 (\u06A9\u06CC\u0644\u0648)", 160]];
+    const rowsB = isInv ? [["نام", b.name], ["کد ملی / شماره اقتصادی", b.econ], ["تلفن", b.phone], ["کد پستی", b.postal], ["آدرس", b.address]] : [["نام خریدار", b.name], ["تلفن", b.phone], ["آدرس", b.address]];
+    party("مشخصات خریدار", rowsB.filter((r) => r[1] || r[0].startsWith("نام")));
+    const cols = isInv ? [["ردیف", 72], ["شرح کالا", 0], ["بسته\u200Cبندی", 200], ["تعداد", 90], ["وزن (کیلو)", 130], ["قیمت واحد", 150], ["مبلغ", 170]] : [["ردیف", 72], ["شرح کالا", 0], ["بسته\u200Cبندی", 230], ["تعداد", 100], ["وزن (کیلو)", 160]];
     const fixed = cols.reduce((s, c) => s + c[1], 0);
     cols.find((c) => c[1] === 0)[1] = W - fixed;
     const xs = [];
@@ -2861,13 +2938,13 @@ function startApp() {
     rows.forEach((l, ri) => {
       Bx(L, ty, W, RH, null, LINE);
       const am = lineAmt(l, v.kind);
-      const vals = [faNum(ri + 1), l.name, l.packName || l.unit || "", faNum(l.qty), l.kg ? kgF(l.kg * l.qty) : "\u2014"];
+      const vals = [faNum(ri + 1), l.name, l.packName || l.unit || "", faNum(l.qty), l.kg ? kgF(l.kg * l.qty) : "—"];
       if (cols.length > 5) {
-        vals.push(l.free ? "\u0631\u0627\u06CC\u06AF\u0627\u0646" : fmt(l.price || 0), fmt(am));
+        vals.push(l.free ? "رایگان" : fmt(l.price || 0), fmt(am));
       }
       const hb = !!l.batch;
       vals.forEach((s, i) => T(s, i === 1 ? xs[i][0] - 12 : xs[i][0] - xs[i][1] / 2, ty + RH / 2 + 2 - (i === 1 && hb ? 12 : 0), { size: 24, al: i === 1 ? "right" : "center", max: xs[i][1] - 24 }));
-      if (hb) T("\u0628\u0686: " + l.batch, xs[1][0] - 12, ty + RH / 2 + 22, { size: 19, c: MUT, max: xs[1][1] - 24 });
+      if (hb) T("بچ: " + l.batch, xs[1][0] - 12, ty + RH / 2 + 22, { size: 19, c: MUT, max: xs[1][1] - 24 });
       ty += RH;
     });
     cols.forEach((c, i) => {
@@ -2876,11 +2953,11 @@ function startApp() {
     ty += 14;
     {
       const q = rows.reduce((s, l) => s + Number(l.qty || 0), 0), kg = rows.reduce((s, l) => s + (l.kg ? l.kg * l.qty : 0), 0);
-      T("\u062C\u0645\u0639 \u062A\u0639\u062F\u0627\u062F: " + faNum(q) + "\u060C \u062C\u0645\u0639 \u0648\u0632\u0646: " + kgF(kg) + " \u06A9\u06CC\u0644\u0648\u06AF\u0631\u0645", R, ty + 14, { size: 24, w: 700 });
+      T("جمع تعداد: " + faNum(q) + "، جمع وزن: " + kgF(kg) + " کیلوگرم", R, ty + 14, { size: 24, w: 700 });
       ty += 48;
     }
     if (priced && !isInv) {
-      T("\u0634\u0631\u0627\u06CC\u0637:", R, ty + 20, { size: 25, w: 700 });
+      T("شرایط:", R, ty + 20, { size: 25, w: 700 });
       const nl = wrapT(termText(v), R - 110, ty + 20, W - 140, { size: 25 });
       ty += 40 + nl * 34;
     } else if (priced) {
@@ -2893,43 +2970,43 @@ function startApp() {
         T(bv, bx + 16, ry + 26, { size: 26, w: bold ? 700 : 400, al: "left", c: bold ? BR : INK });
         ry += 50;
       };
-      row("\u062C\u0645\u0639 \u0627\u0642\u0644\u0627\u0645", fmt(tt.sub) + " \u062A\u0648\u0645\u0627\u0646");
-      if (isInv) row(`\u0645\u0627\u0644\u06CC\u0627\u062A (${faNum(tt.rate)}\u066A)`, "");
-      row("\u0645\u0628\u0644\u063A \u0646\u0647\u0627\u06CC\u06CC", fmt(tt.sub) + " \u062A\u0648\u0645\u0627\u0646", true);
-      T("\u0634\u0631\u0627\u06CC\u0637 \u067E\u0631\u062F\u0627\u062E\u062A:", R, ty + 24, { size: 25, w: 700 });
+      row("جمع اقلام", fmt(tt.sub) + " تومان");
+      if (isInv) row(`مالیات (${faNum(tt.rate)}٪)`, "");
+      row("مبلغ نهایی", fmt(tt.sub) + " تومان", true);
+      T("شرایط پرداخت:", R, ty + 24, { size: 25, w: 700 });
       const nl = wrapT(termText(v), R - 215, ty + 24, W - bw - 250, { size: 25 });
       ty = Math.max(ry, ty + 30 + nl * 34) + 14;
     } else {
-      T("\u0627\u06CC\u0646 \u062A\u062D\u0648\u06CC\u0644 \u0628\u0647\u200C\u0635\u0648\u0631\u062A " + IKIND[v.kind] + " \u0627\u0646\u062C\u0627\u0645 \u0634\u062F\u0647 \u0627\u0633\u062A.", R, ty + 20, { size: 25 });
+      T("این تحویل به\u200Cصورت " + IKIND[v.kind] + " انجام شده است.", R, ty + 20, { size: 25 });
       ty += 60;
     }
     if (v.note) {
-      T("\u062A\u0648\u0636\u06CC\u062D\u0627\u062A: ", R, ty + 10, { size: 24, w: 700 });
+      T("توضیحات: ", R, ty + 10, { size: 24, w: 700 });
       T(v.note, R - 120, ty + 10, { size: 24, max: W - 140 });
       ty += 50;
     }
     if (!isInv) {
       ty += 44;
       Bx(L, ty, W, 270, null, LINE);
-      T("\u0628\u0631\u0631\u0633\u06CC \u0647\u0646\u06AF\u0627\u0645 \u062A\u062D\u0648\u06CC\u0644", R - 18, ty + 32, { size: 24, w: 700 });
-      [["\u0628\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC \u0633\u0627\u0644\u0645", R - 300], ["\u062A\u0627\u0631\u06CC\u062E\u200C\u0647\u0627 \u062E\u0648\u0627\u0646\u0627", R - 580], ["\u062A\u0639\u062F\u0627\u062F \u0645\u0637\u0627\u0628\u0642 \u0633\u0646\u062F", R - 860]].forEach(([s, xx]) => {
+      T("بررسی هنگام تحویل", R - 18, ty + 32, { size: 24, w: 700 });
+      [["بسته\u200Cبندی سالم", R - 300], ["تاریخ\u200Cها خوانا", R - 580], ["تعداد مطابق سند", R - 860]].forEach(([s, xx]) => {
         Bx(xx - 30, ty + 66, 26, 26, null, INK);
         T(s, xx - 40, ty + 79, { size: 23 });
       });
       Ln(L + 14, ty + 118, R - 14, ty + 118, LINE, 1);
-      T("\u062A\u0648\u0636\u06CC\u062D \u0645\u063A\u0627\u06CC\u0631\u062A \u06CC\u0627 \u0645\u0634\u06A9\u0644:", R - 18, ty + 150, { size: 23, w: 700 });
+      T("توضیح مغایرت یا مشکل:", R - 18, ty + 150, { size: 23, w: 700 });
       [ty + 205, ty + 250].forEach((yy) => Ln(L + 18, yy, R - 18, yy, "#bdbdbd", 1.5));
       ty += 270;
     }
     {
       const sy = PH - 370, bw = 470, bh = 170;
-      [[R - bw, v.docType === "inv" ? "\u062A\u062D\u0648\u06CC\u0644\u200C\u06AF\u06CC\u0631\u0646\u062F\u0647" : "\u062A\u062D\u0648\u06CC\u0644\u200C\u06AF\u06CC\u0631\u0646\u062F\u0647 (\u0646\u0627\u0645\u060C \u0627\u0645\u0636\u0627\u060C \u062A\u0627\u0631\u06CC\u062E)"], [L, "\u0645\u062F\u06CC\u0631 \u0641\u0631\u0648\u0634 (\u0627\u0645\u0636\u0627 \u0648 \u0645\u0647\u0631)"]].forEach(([bx, lb]) => {
+      [[R - bw, v.docType === "inv" ? "تحویل\u200Cگیرنده" : "تحویل\u200Cگیرنده (نام، امضا، تاریخ)"], [L, "مدیر فروش (امضا و مهر)"]].forEach(([bx, lb]) => {
         Bx(bx, sy, bw, bh, null, LINE);
         T(lb, bx + bw - 16, sy + 28, { size: 24, w: 700 });
       });
     }
     Ln(L, PH - 170, R, PH - 170, LINE, 2);
-    T("\u0645\u062D\u0635\u0648\u0644 \u0631\u0627 \u062F\u0631 \u062C\u0627\u06CC \u062E\u0634\u06A9 \u0648 \u062E\u0646\u06A9 \u0646\u06AF\u0647\u062F\u0627\u0631\u06CC \u06A9\u0646\u06CC\u062F.", PW / 2, PH - 132, { size: 22, c: MUT, al: "center" });
+    T("محصول را در جای خشک و خنک نگهداری کنید.", PW / 2, PH - 132, { size: 22, c: MUT, al: "center" });
     T(S.name, PW / 2, PH - 84, { size: 46, w: 700, c: BR, al: "center" });
     if (S.phone) T(S.phone, PW / 2, PH - 42, { size: 22, c: MUT, al: "center" });
     Bx(0, PH - 16, PW, 16, BR);
@@ -3017,14 +3094,14 @@ ${xr}
   async function saveSet() {
     const d = await invDb();
     if (!d) {
-      state.setNote = "\u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u062F\u0631 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A";
+      state.setNote = "ذخیره\u200Cسازی در این نمایش فعال نیست";
       return;
     }
     try {
       await d.collection("settings").doc("main").set(state.set);
-      state.setNote = "\u0630\u062E\u06CC\u0631\u0647 \u0634\u062F";
+      state.setNote = "ذخیره شد";
     } catch (e) {
-      state.setNote = "\u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F: " + (e.message || e.code || "");
+      state.setNote = "ذخیره نشد: " + (e.message || e.code || "");
     }
   }
   async function invBoot() {
@@ -3049,6 +3126,13 @@ ${xr}
     d.collection("invoices").onSnapshot((s) => {
       state.invs = s.docs.map((x) => __spreadValues({ id: x.id }, x.data()));
       if (state.tab === "inv") render();
+    }, () => {
+    });
+    d.collection("products").onSnapshot((s) => {
+      state.products = s.docs.map((x) => __spreadValues({ id: x.id }, x.data()));
+      rebuildCatalog();
+      const ae = document.activeElement;
+      if (!(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) render();
     }, () => {
     });
   }
@@ -3109,38 +3193,38 @@ ${xr}
     if (k !== "sample") {
       const dd = G.d0.due ? daysBetween(G.d0.date, G.d0.due) : 0;
       dr.payDays = dd;
-      if (k === "consign" && !dd) dr.payNote = "\u062A\u0633\u0648\u06CC\u0647 \u0628\u0639\u062F \u0627\u0632 \u0641\u0631\u0648\u0634";
+      if (k === "consign" && !dd) dr.payNote = "تسویه بعد از فروش";
     }
     return dr;
   }
   async function createDoc() {
     const d = state.invd, isInv = d.docType === "inv", priced = d.kind === "sale" || d.kind === "consign";
     if (!d.buyer.name.trim() && d.clinicId !== "__new" && !d.clinicId) {
-      toast("\u062E\u0631\u06CC\u062F\u0627\u0631 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F");
+      toast("خریدار را انتخاب کنید");
       return;
     }
     if (!d.buyer.name.trim()) {
-      toast("\u0646\u0627\u0645 \u062E\u0631\u06CC\u062F\u0627\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+      toast("نام خریدار را وارد کنید");
       return;
     }
     const lines = d.lines;
     if (!lines.length) {
-      toast("\u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u06A9\u0627\u0644\u0627 \u0631\u0627 \xAB\u062B\u0628\u062A \u062F\u0631 \u0641\u0627\u06A9\u062A\u0648\u0631\xBB \u06A9\u0646\u06CC\u062F");
+      toast("حداقل یک کالا را \xABثبت در فاکتور\xBB کنید");
       return;
     }
     if (priced && lines.some((l) => !(linePrice(l) > 0))) {
-      toast("\u0642\u06CC\u0645\u062A \u0627\u06CC\u0646 \u0645\u062D\u0635\u0648\u0644 \u062B\u0628\u062A \u0646\u0634\u062F\u0647\u061B \u0627\u0632 \xAB\u0642\u06CC\u0645\u062A\u200C\u0647\u0627 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A\xBB \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+      toast("قیمت این محصول ثبت نشده؛ از \xABقیمت\u200Cها و مشخصات\xBB وارد کنید");
       return;
     }
     if (priced && !(d.payDays > 0) && !(d.payNote || "").trim() && (d.payCustom || d.kind === "consign")) {
-      toast("\u062A\u0639\u062F\u0627\u062F \u0631\u0648\u0632 \u06CC\u0627 \u062A\u0648\u0636\u06CC\u062D \u062A\u0633\u0648\u06CC\u0647 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F");
+      toast("تعداد روز یا توضیح تسویه را بنویسید");
       return;
     }
     const db_ = await invDb();
     const no = state.set.counters[isInv ? "inv" : "del"];
     const doc = draftDoc(d, no), due = doc.due;
     if (d.clinicId === "__new") {
-      const cdoc = { name: d.buyer.name.trim(), district: "", phone: d.buyer.phone, address: d.buyer.address, manager: "", status: "new", order: Date.now(), confidence: "\u062B\u0628\u062A \u0627\u0632 \u0641\u0627\u06A9\u062A\u0648\u0631", deliveries: [], econ: d.buyer.econ || "", postal: d.buyer.postal || "" };
+      const cdoc = { name: d.buyer.name.trim(), district: "", phone: d.buyer.phone, address: d.buyer.address, manager: "", status: "new", order: Date.now(), confidence: "ثبت از فاکتور", deliveries: [], econ: d.buyer.econ || "", postal: d.buyer.postal || "" };
       try {
         if (db_) {
           const ref = await db_.collection("clinics").add(cdoc);
@@ -3152,7 +3236,7 @@ ${xr}
           doc.clinicId = id;
         }
       } catch (e) {
-        toast("\u062B\u0628\u062A \u062E\u0631\u06CC\u062F\u0627\u0631 \u062C\u062F\u06CC\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F");
+        toast("ثبت خریدار جدید انجام نشد");
         return;
       }
     }
@@ -3165,7 +3249,7 @@ ${xr}
       const c = getC(doc.clinicId), stamp = Date.now();
       const newD = doc.lines.map((l, i) => {
         const k = d.kind;
-        const dd = { id: String(stamp + i), kind: k, product: l.name + "\u060C " + l.packName, qty: l.qty, unit: l.unit, date: doc.date, invoiceNo: docNo(doc.docType, no), checks: [], payments: [], weight: l.kg * l.qty };
+        const dd = { id: String(stamp + i), kind: k, product: l.name + "، " + l.packName, qty: l.qty, unit: l.unit, date: doc.date, invoiceNo: docNo(doc.docType, no), checks: [], payments: [], weight: l.kg * l.qty };
         if (l.batch) dd.batch = l.batch;
         if (priced) {
           if (due) dd.due = due;
@@ -3193,7 +3277,7 @@ ${xr}
         await saveSet();
       } else doc.id = "t" + Date.now();
     } catch (e) {
-      toast("\u0630\u062E\u06CC\u0631\u0647\u200C\u06CC \u0633\u0646\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F");
+      toast("ذخیره\u200Cی سند انجام نشد");
       return;
     }
     if (!state.invs.find((x) => x.id === doc.id)) state.invs.push(doc);
@@ -3203,7 +3287,7 @@ ${xr}
     render();
     window.scrollTo(0, 0);
     await renderInv(doc);
-    toast("\u2713 \u0641\u0627\u06A9\u062A\u0648\u0631 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062B\u0628\u062A \u0634\u062F");
+    toast("✓ فاکتور با موفقیت ثبت شد");
   }
   async function openDoc(id) {
     const v = state.invs.find((x) => x.id === id);
@@ -3216,20 +3300,20 @@ ${xr}
   }
   async function pdfDownload() {
     if (!state.invBytes) {
-      toast("\u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0622\u0645\u0627\u062F\u0647 \u0646\u06CC\u0633\u062A");
+      toast("پیش\u200Cنمایش آماده نیست");
       return;
     }
     const v = state.invv, blob = makePdf([{ bytes: state.invBytes, w: state.invDim[0], h: state.invDim[1] }]);
     const dlx = await (window.claude && window.claude.use ? window.claude.use("downloads") : null);
     if (!dlx) {
-      toast("\u062F\u0627\u0646\u0644\u0648\u062F \u062F\u0631 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A");
+      toast("دانلود در این نمایش فعال نیست");
       return;
     }
     try {
       await dlx.save({ filename: (v.docType === "inv" ? "narenia-invoice-" : "narenia-delivery-") + (1e3 + Number(v.no) % 1e5) + ".pdf", data: blob });
-      toast("\u0641\u0627\u06CC\u0644 \u0622\u0645\u0627\u062F\u0647 \u0634\u062F");
+      toast("فایل آماده شد");
     } catch (e) {
-      toast(e && e.code === "declined" ? "\u0630\u062E\u06CC\u0631\u0647 \u0644\u063A\u0648 \u0634\u062F" : "\u0630\u062E\u06CC\u0631\u0647\u200C\u06CC \u0641\u0627\u06CC\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F");
+      toast(e && e.code === "declined" ? "ذخیره لغو شد" : "ذخیره\u200Cی فایل انجام نشد");
     }
   }
   document.addEventListener("change", async (e) => {
@@ -3261,7 +3345,7 @@ ${xr}
       const patch = { deliveries: ds };
       if (kind === "sale" && c.status !== "ordered") patch.status = "ordered";
       await save(c.id, patch);
-      toast("\u0646\u0648\u0639 \u0633\u0641\u0627\u0631\u0634 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F");
+      toast("نوع سفارش تغییر کرد");
       render();
       return;
     }
@@ -3317,6 +3401,10 @@ ${xr}
     const a = t.dataset.act;
     const d = state.invd;
     if (d && a !== "ivPrev" && a !== "fmQty" && a !== "invPdf" && a !== "invOpen" && a !== "invStart") d.prevOn = false;
+    if (["invStart", "invFromOrder", "invDirect", "ivSave"].includes(a) && !canIssue()) {
+      toast("اجازه‌ی صدور فاکتور نداری (نیاز به دیدن قیمت و جمع فاکتور هم دارد)");
+      return;
+    }
     if (a === "invStart") {
       state.invd = newDraft(t.dataset.t);
       state.tab = "invnew";
@@ -3327,7 +3415,7 @@ ${xr}
       if (!G) return;
       const dr = buildFromOrder(c, G, t.dataset.t, t.dataset.k);
       if (!dr) {
-        toast("\u06CC\u06A9\u06CC \u0627\u0632 \u0627\u0642\u0644\u0627\u0645 \u0633\u0641\u0627\u0631\u0634 \u0634\u0646\u0627\u062E\u062A\u0647 \u0646\u0634\u062F\u061B \u0641\u0627\u06A9\u062A\u0648\u0631 \u0622\u0632\u0627\u062F \u0628\u0633\u0627\u0632");
+        toast("یکی از اقلام سفارش شناخته نشد؛ فاکتور آزاد بساز");
         return;
       }
       state.invd = dr;
@@ -3344,12 +3432,12 @@ ${xr}
           openDoc(v.id);
           return;
         }
-        toast("\u0627\u06CC\u0646 \u0633\u0646\u062F \u0628\u06CC\u0631\u0648\u0646 \u0627\u0632 \u0627\u067E \u0633\u0627\u062E\u062A\u0647 \u0634\u062F\u0647\u061B \xAB\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648 \u0635\u062F\u0648\u0631 \u0645\u062C\u062F\u062F\xBB \u0631\u0627 \u0628\u0632\u0646");
+        toast("این سند بیرون از اپ ساخته شده؛ \xABویرایش و صدور مجدد\xBB را بزن");
         return;
       }
       const dr = buildFromOrder(c, G, t.dataset.t, t.dataset.k);
       if (!dr) {
-        toast("\u06CC\u06A9\u06CC \u0627\u0632 \u0627\u0642\u0644\u0627\u0645 \u0633\u0641\u0627\u0631\u0634 \u0634\u0646\u0627\u062E\u062A\u0647 \u0646\u0634\u062F");
+        toast("یکی از اقلام سفارش شناخته نشد");
         return;
       }
       state.invd = dr;
@@ -3405,22 +3493,22 @@ ${xr}
     } else if (a === "fmAdd") {
       const f = d.form;
       if (!f.type || !f.pack) {
-        toast("\u0645\u062D\u0635\u0648\u0644 \u0648 \u0645\u062F\u0644 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F");
+        toast("محصول و مدل را انتخاب کنید");
         return;
       }
       if (!(Number(f.qty) > 0)) {
-        toast("\u062A\u0639\u062F\u0627\u062F \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("تعداد را وارد کنید");
         return;
       }
       const row = { type: f.type, pack: f.pack, qty: Number(f.qty), batch: f.batch.trim(), price: f.price, free: !!f.free };
       if ((d.kind === "sale" || d.kind === "consign") && !row.free && !(linePrice(row) > 0)) {
-        toast("\u0642\u06CC\u0645\u062A \u0627\u06CC\u0646 \u0645\u062D\u0635\u0648\u0644 \u062B\u0628\u062A \u0646\u0634\u062F\u0647\u061B \u062F\u0631 \xAB\u0642\u06CC\u0645\u062A\u200C\u0647\u0627 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A\xBB \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F");
+        toast("قیمت این محصول ثبت نشده؛ در \xABقیمت\u200Cها و مشخصات\xBB وارد کنید");
         return;
       }
       if (f.edit >= 0) d.lines[f.edit] = row;
       else {
         if (d.lines.length >= MAXL) {
-          toast("\u062D\u062F\u0627\u06A9\u062B\u0631 \u06F1\u06F2 \u0631\u062F\u06CC\u0641");
+          toast("حداکثر ۱۲ ردیف");
           return;
         }
         d.lines.push(row);
@@ -3441,17 +3529,42 @@ ${xr}
       render();
     } else if (a === "ivPrev") {
       if (!d.lines.length) {
-        toast("\u0627\u0648\u0644 \u06A9\u0627\u0644\u0627 \u0631\u0627 \xAB\u062B\u0628\u062A \u062F\u0631 \u0641\u0627\u06A9\u062A\u0648\u0631\xBB \u06A9\u0646\u06CC\u062F");
+        toast("اول کالا را \xABثبت در فاکتور\xBB کنید");
         return;
       }
-      if (!d.buyer.name.trim()) d.buyer = __spreadProps(__spreadValues({}, d.buyer), { name: "(\u062E\u0631\u06CC\u062F\u0627\u0631 \u0627\u0646\u062A\u062E\u0627\u0628 \u0646\u0634\u062F\u0647)" });
+      if (!d.buyer.name.trim()) d.buyer = __spreadProps(__spreadValues({}, d.buyer), { name: "(خریدار انتخاب نشده)" });
       const cv = await drawDoc(draftDoc(d, state.set.counters[d.docType === "inv" ? "inv" : "del"]));
-      if (d.buyer.name === "(\u062E\u0631\u06CC\u062F\u0627\u0631 \u0627\u0646\u062A\u062E\u0627\u0628 \u0646\u0634\u062F\u0647)") d.buyer.name = "";
+      if (d.buyer.name === "(خریدار انتخاب نشده)") d.buyer.name = "";
       state.prevImg = cv.toDataURL("image/jpeg", 0.85);
       d.prevOn = true;
       render();
       const el = document.getElementById("prevbox");
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (a === "prSave" || a === "prToggle" || a === "prAdd") {
+      const dbx = await invDb();
+      if (!dbx) return;
+      t.disabled = true;
+      try {
+        if (a === "prAdd") {
+          const box = t.closest(".prnew"), g = (n) => { const x = box.querySelector('[data-pn="' + n + '"]'); return x ? x.value.trim() : ""; };
+          const data = { name: g("name"), unit: g("unit"), kg: Number(g("kg")), active: true, order: (state.products || []).length + 1 };
+          if (g("price")) data.price = Number(g("price"));
+          if (!data.name || !(data.kg > 0)) throw new Error("نام کالا و وزن بسته را بنویس");
+          await dbx.collection("products").add(data);
+        } else {
+          const id = t.dataset.pid, x = (state.products || []).find((q) => q.id === id);
+          if (!x) return;
+          const patch = {};
+          if (a === "prToggle") patch.active = x.active === false;
+          else { const inp = t.closest(".prow").querySelector('[data-pp="price"]'); patch.price = Number(inp.value) || 0; }
+          await dbx.collection("products").doc(id).update(patch);
+        }
+        await syncNow(true);
+        toast("ذخیره شد");
+      } catch (er) {
+        toast(er.message || "ذخیره نشد");
+      }
+      t.disabled = false;
     } else if (a === "ivSave") createDoc();
   });
   document.addEventListener("change", async (e) => {
@@ -3538,7 +3651,7 @@ ${xr}
     ["topbar", "side", "appwrap"].forEach(function(i) {
       show(i, false);
     });
-    $("loginVer").textContent = "\u0646\u0633\u062E\u0647 " + APP_VERSION;
+    $("loginVer").textContent = "نسخه " + APP_VERSION;
     var m = "";
     try {
       m = sessionStorage.getItem("pk_msg") || "";
@@ -3548,7 +3661,7 @@ ${xr}
     if (msg || m) {
       $("loginErr").textContent = msg || m;
     }
-    if (!API_URL || /PASTE_/.test(API_URL)) $("loginErr").textContent = "\u0622\u062F\u0631\u0633 \u0633\u0631\u0648\u0631 \u0647\u0646\u0648\u0632 \u062F\u0631 config.js \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.";
+    if (!API_URL || /PASTE_/.test(API_URL)) $("loginErr").textContent = "آدرس سرور هنوز در config.js تنظیم نشده است.";
   }
   function start() {
     if (started) return;
@@ -3580,7 +3693,7 @@ ${xr}
     ev.preventDefault();
     var b = $("loginBtn"), u = $("lu").value.trim(), p = $("lp").value;
     if (!u || !p) {
-      $("loginErr").textContent = "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0648 \u0631\u0645\u0632 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633";
+      $("loginErr").textContent = "نام کاربری و رمز را بنویس";
       return;
     }
     b.disabled = true;
