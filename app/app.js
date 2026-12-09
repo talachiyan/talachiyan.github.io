@@ -17,7 +17,7 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-var APP_VERSION = "1.3.0";
+var APP_VERSION = "1.3.1";
 (function() {
   var P = Array.prototype, S = String.prototype, O = Object;
   function def(o, k, f) {
@@ -2538,7 +2538,7 @@ function startApp() {
       var sub = 0;
       G.lines.forEach(function(l) { sub += Math.round(l.qty * l.price); });
       G.sub = sub;
-      G.total = Math.round(sub * (1 + Number(state.set.tax || 0) / 100));
+      G.total = sub;
       if (G.dup) return;
       var no = Number(G.fileNo);
       if (!no || used[no]) { while (used[next]) next++; no = next; }
@@ -2565,7 +2565,7 @@ function startApp() {
       for (var gi = 0; gi < P.groups.length; gi++) {
         var G = P.groups[gi];
         if (G.dup) { skipped++; continue; }
-        var stamp = Date.now() + gi * 100, tax = Number(state.set.tax || 0), no = G.no, dn = docNo("inv", no);
+        var stamp = Date.now() + gi * 100, tax = 0, no = G.no, dn = docNo("inv", no);
         var lines = G.lines.map(function(l) {
           var s = l.sku;
           return { type: s.typeKey, pack: s.packKey, name: s.name, packName: packName({ n: s.unit, kg: Number(s.kg), lbl: s.lbl || void 0 }), unit: s.unit, kg: Number(s.kg), qty: l.qty, price: l.price, free: false, batch: "" };
@@ -2588,8 +2588,8 @@ function startApp() {
           if (!c.lastVisit) patch.lastVisit = G.date;
           await save(cid, patch);
         }
-        var tot = invTotals({ docType: "inv", kind: "consign", taxRate: tax, lines: lines });
-        var doc = { docType: "inv", no: no, date: G.date, kind: "consign", clinicId: cid, buyer: { name: c.name || G.name, address: c.address || G.address, phone: c.phone || G.phone, econ: c.econ || "", postal: c.postal || "" }, lines: lines, payDays: G.payDays, payCustom: false, payNote: G.payDays ? "" : "تسویه بعد از فروش", due: G.due, note: "ورود از فایل اکسل", taxRate: tax, subtotal: tot.sub, tax: tot.tax, total: tot.total, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+        var tot = invTotals({ docType: "inv", kind: "consign", taxRate: 0, taxOn: false, lines: lines });
+        var doc = { docType: "inv", no: no, date: G.date, kind: "consign", clinicId: cid, buyer: { name: c.name || G.name, address: c.address || G.address, phone: c.phone || G.phone, econ: c.econ || "", postal: c.postal || "" }, lines: lines, payDays: G.payDays, payCustom: false, payNote: G.payDays ? "" : "تسویه بعد از فروش", due: G.due, note: "ورود از فایل اکسل (آرشیو)", taxOn: false, taxRate: 0, subtotal: tot.sub, tax: tot.tax, total: tot.total, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
         var r2 = await d.collection("invoices").add(doc);
         doc.id = r2.id;
         state.invs.push(doc);
@@ -2607,13 +2607,13 @@ function startApp() {
   }
   function xiHtml() {
     if (!(window.__can("issue_invoices") && window.__can("view_prices") && window.__can("view_invoice_total"))) return "";
-    var h = '<div class="sec"><div class="sh"><span>ورود اطلاعات از فایل اکسل</span></div><div class="card xform"><p class="meta">فایل اکسل مراکز و تحویل‌ها را انتخاب کنید. اول فهرست نشان داده می‌شود و فقط بعد از «تأیید» ذخیره می‌شود. فعلاً فقط تحویل‌های امانی.</p><label>فایل (xlsx)<input id="xi-file" type="file" accept=".xlsx"></label>';
+    var h = '<div class="sec"><div class="sh"><span>ورود اطلاعات از فایل اکسل</span></div><div class="card xform"><p class="meta">فایل اکسل مراکز و تحویل‌ها را انتخاب کنید. اول فهرست نشان داده می‌شود و فقط بعد از «تأیید» ذخیره می‌شود. فعلاً فقط تحویل‌های امانی. مبلغ‌ها همان مبلغ فایل است (بدون مالیات).</p><label>فایل (xlsx)<input id="xi-file" type="file" accept=".xlsx"></label>';
     if (XI.msg) h += '<p class="meta" role="status">' + esc(XI.msg) + "</p>";
     var P = XI.plan;
     if (P) {
       P.errs.forEach(function(e) { h += '<p class="meta" style="color:#c0392b">' + esc(e) + "</p>"; });
       P.groups.forEach(function(G, gi) {
-        h += '<div class="card xuser"><div class="row1"><b>' + esc(G.name) + '</b><span class="meta">' + (G.dup ? "تکراری — رد می‌شود" : G.clinicId ? "مرکز موجود" : "مرکز جدید") + '</span></div><div class="meta">تاریخ: ' + esc(fa(G.date)) + (G.dup ? "" : " · فاکتور " + esc(docNo("inv", G.no))) + (G.due ? " · موعد " + esc(fa(G.due)) : "") + '</div><div class="meta">' + G.lines.map(function(l) { return esc(l.sku.name) + " " + faNum(l.qty) + " " + esc(l.sku.unit); }).join("، ") + '</div><div class="meta">جمع: ' + fmt(G.sub) + " تومان · با مالیات: " + fmt(G.total) + "</div>" + (G.dup ? "" : '<div class="xrow2"><label>مدیر<input type="text" data-xim="' + gi + '" value="' + esc(G.manager) + '"></label><label>تلفن<input type="text" class="ltr" data-xip="' + gi + '" value="' + esc(G.phone) + '" inputmode="tel"></label></div>') + "</div>";
+        h += '<div class="card xuser"><div class="row1"><b>' + esc(G.name) + '</b><span class="meta">' + (G.dup ? "تکراری — رد می‌شود" : G.clinicId ? "مرکز موجود" : "مرکز جدید") + '</span></div><div class="meta">تاریخ: ' + esc(fa(G.date)) + (G.dup ? "" : " · فاکتور " + esc(docNo("inv", G.no))) + (G.due ? " · موعد " + esc(fa(G.due)) : "") + '</div><div class="meta">' + G.lines.map(function(l) { return esc(l.sku.name) + " " + faNum(l.qty) + " " + esc(l.sku.unit); }).join("، ") + '</div><div class="meta">جمع: ' + fmt(G.sub) + " تومان · بدون مالیات (مثل فایل)</div>" + (G.dup ? "" : '<div class="xrow2"><label>مدیر<input type="text" data-xim="' + gi + '" value="' + esc(G.manager) + '"></label><label>تلفن<input type="text" class="ltr" data-xip="' + gi + '" value="' + esc(G.phone) + '" inputmode="tel"></label></div>') + "</div>";
       });
       if (P.groups.some(function(G) { return !G.dup; })) h += '<div class="xbtns"><button class="btn primary" data-x="impGo"' + (XI.busy ? " disabled" : "") + '>تأیید و ذخیره</button><button class="btn" data-x="impCancel">لغو</button></div>';
     }
